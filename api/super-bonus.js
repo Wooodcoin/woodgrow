@@ -1,16 +1,14 @@
 import admin from 'firebase-admin';
 
-// Ініціалізуємо Firebase Admin SDK, якщо він ще не ініціалізований
 if (!admin.apps.length) {
     try {
         const base64Key = process.env.FIREBASE_SERVICE_ACCOUNT;
-        
         if (!base64Key) {
             console.error('КРИТИЧНА ПОМИЛКА: Змінна FIREBASE_SERVICE_ACCOUNT порожня у Vercel!');
         } else {
             const decodedJson = Buffer.from(base64Key, 'base64').toString('utf-8');
             const serviceAccount = JSON.parse(decodedJson);
-            
+
             admin.initializeApp({
                 credential: admin.credential.cert(serviceAccount),
                 databaseURL: "https://woodgrowbot-default-rtdb.europe-west1.firebasedatabase.app"
@@ -22,6 +20,9 @@ if (!admin.apps.length) {
 }
 
 const db = admin.database();
+
+const TASKS_PER_BONUS = 50;
+const BONUS_REWARD = 0.001;
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -49,57 +50,41 @@ export default async function handler(req, res) {
     }
 
     try {
-        // Отримуємо дані користувача з Firebase
         const userRef = db.ref(`users/${userId}`);
         const userSnapshot = await userRef.once('value');
         const user = userSnapshot.val();
 
         if (!user) return res.status(404).json({ error: 'User not found' });
 
-        // 2. Перевірка: чи не отримував вже супер-бонус сьогодні (Синхронізовано з /api/user)
-        const todayStr = new Date().toISOString().split('T')[0]; 
-        if (user.super_bonus_date === todayStr) {
-            return res.status(400).json({ error: 'Ви вже отримали свій Супер Бонус сьогодні!' });
+        // 2. Підрахунок виконаних завдань та доступних бонусів (кожні 50 завдань)
+        const storedCount = parseInt(user.tasks_completed_count) || 0;
+        const legacyCompletedCount = user.completed_tasks && typeof user.completed_tasks === 'object'
+            ? Object.keys(user.completed_tasks).length
+            : 0;
+        const completedTasks = Math.max(storedCount, legacyCompletedCount);
+
+        const availableClaims = Math.floor(completedTasks / TASKS_PER_BONUS);
+        const claimedCount = parseInt(user.task_bonus_claims) || 0;
+
+        if (availableClaims <= claimedCount) {
+            const nextMilestone = (claimedCount + 1) * TASKS_PER_BONUS;
+            return res.status(400).json({
+                error: `Потрібно виконати ${nextMilestone} завдань (зараз виконано: ${completedTasks}).`
+            });
         }
 
-        // 3. Перевірка лімітів комерційних сервісів (має бути строго 20/20)
-        const clicks = user.viewCounts || {}; 
-        const s1 = parseInt(clicks.service1) || 0;
-        const s2 = parseInt(clicks.service2) || 0;
-        const s3 = parseInt(clicks.service3) || 0;
-        const s4 = parseInt(clicks.service4) || 0;
-
-        if (s1 < 20 || s2 < 20 || s3 < 20 || s4 < 20) {
-            return res.status(400).json({ error: 'Спочатку виконайте всі 4 завдання до ліміту 20/20!' });
-        }
-
-        // 4. Математика зваженого рандому
-        const randomRoll = Math.floor(Math.random() * 100) + 1;
-        let winAmount = 0.0003;
-
-        if (randomRoll <= 45) {
-            winAmount = 0.0003; // 45% шанс
-        } else if (randomRoll <= 76) {
-            winAmount = 0.0005; // 31% шанс
-        } else if (randomRoll <= 90) {
-            winAmount = 0.0007; // 14% шанс
-        } else if (randomRoll <= 97) {
-            winAmount = 0.0009; // 7% шанс
-        } else {
-            winAmount = 0.0012; // 3% джекпот
-        }
-
-        // 5. Нарахування нагороди
+        // 3. Нарахування фіксованої нагороди 0.001 USDT та оновлення лічильника забраних бонусів
         const currentBalance = parseFloat(user.balance) || 0;
-        const newBalance = currentBalance + winAmount;
+        const newBalance = currentBalance + BONUS_REWARD;
+        const newClaimedCount = claimedCount + 1;
 
-        // Оновлюємо баланс та фіксуємо дату. ЛІЧИЛЬНИКИ НЕ СКИДАЄМО В 0 (Пункт 4)
-        await userRef.update({ 
+        await userRef.update({
             balance: newBalance,
-            super_bonus_date: todayStr
+            tasks_completed_count: completedTasks,
+            task_bonus_claims: newClaimedCount
         });
 
-        // 6. Рефералка для Супер Бонусу (+10% від виграшу)
+        // 4. Реферальний бонус (+10% від нагороди)
         const referredBy = user.referred_by || null;
         if (referredBy) {
             const referrerRef = db.ref(`users/${referredBy}`);
@@ -107,10 +92,10 @@ export default async function handler(req, res) {
             const referrerData = referrerSnapshot.val();
 
             if (referrerData) {
-                let refBonus = winAmount * 0.10;
-                let newRefBalance = (parseFloat(referrerData.balance) || 0) + refBonus;
-                let newRefBonusTotal = (parseFloat(referrerData.ref_bonus) || 0) + refBonus;
-                
+                const refBonus = BONUS_REWARD * 0.10;
+                const newRefBalance = (parseFloat(referrerData.balance) || 0) + refBonus;
+                const newRefBonusTotal = (parseFloat(referrerData.ref_bonus) || 0) + refBonus;
+
                 await referrerRef.update({
                     balance: newRefBalance,
                     ref_bonus: newRefBonusTotal
@@ -118,14 +103,21 @@ export default async function handler(req, res) {
             }
         }
 
-        return res.status(200).json({ 
-            success: true, 
-            winAmount: winAmount, 
-            newBalance: newBalance 
+        const nextMilestone = (newClaimedCount + 1) * TASKS_PER_BONUS;
+        const bonusAvailable = Math.floor(completedTasks / TASKS_PER_BONUS) > newClaimedCount;
+
+        return res.status(200).json({
+            success: true,
+            winAmount: BONUS_REWARD,
+            newBalance: newBalance,
+            tasks_completed_count: completedTasks,
+            task_bonus_claims: newClaimedCount,
+            task_bonus_available: bonusAvailable,
+            next_milestone: nextMilestone
         });
 
     } catch (e) {
-        console.error("Super Bonus DB error:", e);
+        console.error("Task bonus DB error:", e);
         return res.status(500).json({ error: 'Database error' });
     }
 }
