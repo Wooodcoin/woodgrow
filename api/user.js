@@ -93,6 +93,8 @@ export default async function handler(req, res) {
                 game_attempts: 10, // 10 безкоштовних спроб у Flappy
                 snake_attempts: 5, // 5 безкоштовних спроб у Змійці
                 tower_attempts: 5, // 5 безкоштовних спроб у Вежі
+                tasks_completed_count: 0,
+                task_bonus_claims: 0,
                 last_game_date: todayStr,
                 referred_by: referrerId, 
                 ref_bonus: 0.0000,
@@ -167,6 +169,15 @@ export default async function handler(req, res) {
             totalReferrals = referralsSnapshot.numChildren();
         }
 
+        // 9. Прогрес по бонусу за кожні 50 виконаних завдань
+        const storedTasksCount = parseInt(user.tasks_completed_count) || 0;
+        const legacyCompletedCount = user.completed_tasks && typeof user.completed_tasks === 'object'
+            ? Object.keys(user.completed_tasks).length
+            : 0;
+        const tasksCompletedCount = Math.max(storedTasksCount, legacyCompletedCount);
+        const taskBonusClaims = parseInt(user.task_bonus_claims) || 0;
+        const taskBonusAvailable = Math.floor(tasksCompletedCount / 50) > taskBonusClaims;
+
         const userRole = user.role || 'user';
 
         let adminDailyCombo = null;
@@ -174,7 +185,7 @@ export default async function handler(req, res) {
             adminDailyCombo = currentDailyCombo;
         }
 
-        // Повертаємо ПОВНИЙ набір даних на фронтенд (включно зі snake_attempts та tower_attempts)
+        // Повертаємо ПОВНИЙ набір даних на фронтенд
         return res.status(200).json({
             success: true,
             role: userRole, 
@@ -183,6 +194,9 @@ export default async function handler(req, res) {
             game_attempts: parseInt(gameAttempts) || 10,
             snake_attempts: parseInt(snakeAttempts) || 5,
             tower_attempts: parseInt(towerAttempts) || 5,
+            tasks_completed_count: tasksCompletedCount,
+            task_bonus_claims: taskBonusClaims,
+            task_bonus_available: taskBonusAvailable,
             ref_bonus: parseFloat(user.ref_bonus) || 0.0000,
             ref_count: totalReferrals,
             viewCounts: viewCounts,
