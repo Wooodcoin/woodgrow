@@ -23,6 +23,25 @@ if (!admin.apps.length) {
 
 const db = admin.database();
 
+const MAX_AD_VIEWS = 9;
+const PROGRESSIVE_AD_REWARDS = [
+    0.0001,
+    0.0001,
+    0.0002,
+    0.0002,
+    0.0003,
+    0.0003,
+    0.0004,
+    0.0004,
+    0.0005
+];
+
+function getAdRewardForViewIndex(serviceKey, viewIndex) {
+    if (serviceKey === 'support') return 0.0000;
+    const safeIndex = Math.max(0, Math.min(PROGRESSIVE_AD_REWARDS.length - 1, viewIndex));
+    return PROGRESSIVE_AD_REWARDS[safeIndex];
+}
+
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     const { userId, serviceKey, initData } = req.body;
@@ -48,14 +67,14 @@ export default async function handler(req, res) {
         return res.status(500).json({ error: 'Telegram validation error' });
     }
 
-    // Нагороди в USDT (Збільшено на +0.0001)
-    const configRewards = { service1: 0.0005, service2: 0.0003, service3: 0.0003, service4: 0.0005, support: 0.0000 };
-    const reward = configRewards[serviceKey];
-    if (reward === undefined) return res.status(400).json({ error: 'Invalid service' });
+    const allowedServices = ['service1', 'service2', 'support'];
+    if (!allowedServices.includes(serviceKey)) {
+        return res.status(400).json({ error: 'Invalid service' });
+    }
 
     try {
         const now = Date.now();
-        const cooldownTime = 120 * 1000; // 120 секунд
+        const cooldownTime = 30 * 1000; // 30 секунд
         const todayStr = new Date().toISOString().split('T')[0]; // Поточна дата (РРРР-ММ-ДД)
 
         // 2. Отримання даних користувача
@@ -67,12 +86,12 @@ export default async function handler(req, res) {
 
         let currentBalance = parseFloat(user.balance) || 0;
         let referredBy = user.referred_by || null;
-        let viewCounts = user.viewCounts || { service1: 0, service2: 0, service3: 0, service4: 0, support: 0 };
+        let viewCounts = user.viewCounts || { service1: 0, service2: 0, support: 0 };
         let lastAdDate = user.last_ad_date || '';
 
         // Якщо настав новий календарний день — повністю скидаємо лічильники
         if (lastAdDate !== todayStr) {
-            viewCounts = { service1: 0, service2: 0, service3: 0, service4: 0, support: 0 };
+            viewCounts = { service1: 0, service2: 0, support: 0 };
             lastAdDate = todayStr;
             // Видаляємо вчорашні кулдауни, щоб не блокувати перші кліки нового дня
             await db.ref(`users/${userId}/last_clicks`).remove();
@@ -90,12 +109,13 @@ export default async function handler(req, res) {
 
         let currentViews = parseInt(viewCounts[serviceKey]) || 0;
 
-        // Якщо ліміт 20 вже досягнуто — повертаємо актуальні лічильники і не нараховуємо баланс
-        if (serviceKey !== 'support' && currentViews >= 20) {
+        // Якщо ліміт 9 вже досягнуто — повертаємо актуальні лічильники і не нараховуємо баланс
+        if (serviceKey !== 'support' && currentViews >= MAX_AD_VIEWS) {
             return res.status(200).json({ success: true, newBalance: currentBalance, viewCounts: viewCounts, message: 'Limit already reached' });
         }
 
-        // 3. Оновлюємо час останнього кліку
+        // 3. Розрахунок нагороди по наростанню за поточний перегляд та оновлення часу кліку
+        const reward = getAdRewardForViewIndex(serviceKey, currentViews);
         await db.ref(`users/${userId}/last_clicks/${serviceKey}`).set(now);
 
         const newBalance = currentBalance + reward;
@@ -130,7 +150,12 @@ export default async function handler(req, res) {
         }
 
         // Повертаємо оновлений баланс і синхронізовані лічильники
-        return res.status(200).json({ success: true, newBalance: newBalance, viewCounts: viewCounts });
+        return res.status(200).json({
+            success: true,
+            rewardAmount: reward,
+            newBalance: newBalance,
+            viewCounts: viewCounts
+        });
     } catch (e) {
         console.error("Database error:", e);
         return res.status(500).json({ error: 'Database error' });
