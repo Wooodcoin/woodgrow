@@ -148,10 +148,18 @@ export default async function handler(req, res) {
             await submissionRef.set(submissionData);
             await db.ref(`task_users/${taskData.creatorId}/my_campaigns/${taskId}/submissions/${submissionId}`).set(submissionData);
 
+            // ОНОВЛЕННЯ: збільшуємо лічильник виконаних завдань (враховуємо реферальні завдання)
+            const userRef = db.ref(`users/${userId}`);
+            const userSnap = await userRef.once('value');
+            const prevCount = userSnap.exists() ? (parseInt(userSnap.val().tasks_completed_count) || 0) : 0;
+            const newTasksCompletedCount = prevCount + 1;
+            await userRef.update({ tasks_completed_count: newTasksCompletedCount });
+
             return res.status(200).json({
                 success: true,
                 message: 'Submission sent successfully and is pending review',
-                submissionId: submissionId
+                submissionId: submissionId,
+                tasks_completed_count: newTasksCompletedCount
             });
 
         } catch (e) {
