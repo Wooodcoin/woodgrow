@@ -152,6 +152,7 @@
             color: #71717a;
             box-shadow: none;
             border: 1px solid #3f3f46;
+            cursor: not-allowed;
         }
 
         .btn-row {
@@ -519,6 +520,20 @@
                 </div>
             </div>
 
+            <!-- Бонусна кнопка за кожні 50 виконаних завдань (одразу під Кабінетом рекламодавця) -->
+            <div class="card" id="task-milestone-bonus-card" style="border: 2px solid var(--neon-green); background: rgba(13, 242, 93, 0.06); padding: 12px 15px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+                    <h3 style="color: var(--neon-green); font-size: 14px; margin: 0; text-align: left;" id="txt-task-bonus-title">🎁 Бонус за 50 завдань (+0.001 USDT)</h3>
+                    <span id="task-bonus-progress" style="font-size: 12px; font-weight: bold; color: var(--gold-color); white-space: nowrap;">0 / 50</span>
+                </div>
+                <p style="color: #a1a1aa; font-size: 11px; margin: 0 0 10px 0; text-align: left; line-height: 1.35;" id="txt-task-bonus-desc">
+                    Виконуйте будь-які завдання (включно з реферальними) кожні 50 разів та забирайте +0.001 USDT за перегляд реклами!
+                </p>
+                <button class="btn" id="btn-claim-task-bonus" style="background: linear-gradient(135deg, #0df25d 0%, #00f5d4 100%); color: #000000; font-size: 13px; padding: 12px; margin: 0;" disabled onclick="claimFiftyTasksBonus()">
+                    🔒 Виконано: 0 / 50 (+0.001 USDT)
+                </button>
+            </div>
+
             <!-- Меню вибору категорій завдань -->
             <div class="card" style="padding: 12px 15px; margin-bottom: 12px;">
                 <h3 id="txt-new-missions-title" style="font-size: 14px; margin-bottom: 10px;">🎯 Види завдань</h3>
@@ -782,6 +797,8 @@
         }
 
         const MAX_VIEWS = 5;
+        const TASKS_BONUS_STEP = 50;
+        const TASKS_BONUS_REWARD = 0.001;
         const services = ['service1', 'service2', 'support'];
         const configRewards = { service1: 0.0005, service2: 0.0005, support: 0.0000 };
 
@@ -795,6 +812,10 @@
         let gamePoints = 0; 
         let currentTaskCategory = 'story'; 
         let activeReferralTaskId = null;
+
+        let tasksCompletedCount = 0;
+        let taskBonusClaims = 0;
+        let taskBonusAvailable = false;
 
         let gameAttemptsLeft = 10;
         let snakeAttemptsLeft = 5;
@@ -885,6 +906,10 @@
                 adv_title: "💼 Кабінет рекламодавця",
                 adv_desc: "Замовляйте реакції та реферали від реальних користувачів.",
                 adv_btn: "💼 Замовити",
+                task_bonus_title: "🎁 Бонус за 50 завдань (+0.001 USDT)",
+                task_bonus_desc: "Виконуйте будь-які завдання (включно з реферальними) кожні 50 разів та забирайте +0.001 USDT за перегляд реклами!",
+                task_bonus_claim_btn: "🎁 Забрати бонус (+0.001 USDT)",
+                task_bonus_locked_btn: "🔒 Виконано: {cur} / {target} (+0.001 USDT)",
                 task_story_btn: "🔥 Переглянути Story",
                 task_reaction_btn: "👍 Поставити реакцію",
                 task_referral_btn: "👥 Перейти в бот",
@@ -978,6 +1003,10 @@
                 adv_title: "💼 Advertiser Cabinet",
                 adv_desc: "Order reactions and referrals from real users.",
                 adv_btn: "💼 Order",
+                task_bonus_title: "🎁 50 Tasks Bonus (+0.001 USDT)",
+                task_bonus_desc: "Complete any tasks (including referrals) every 50 times and claim +0.001 USDT after watching an ad!",
+                task_bonus_claim_btn: "🎁 Claim Bonus (+0.001 USDT)",
+                task_bonus_locked_btn: "🔒 Completed: {cur} / {target} (+0.001 USDT)",
                 task_story_btn: "🔥 View Story",
                 task_reaction_btn: "👍 Give Reaction",
                 task_referral_btn: "👥 Open Bot",
@@ -1071,6 +1100,10 @@
                 adv_title: "💼 Кабинет рекламодавця",
                 adv_desc: "Заказывайте реакции и рефералы от реальных пользователей.",
                 adv_btn: "💼 Заказать",
+                task_bonus_title: "🎁 Бонус за 50 заданий (+0.001 USDT)",
+                task_bonus_desc: "Выполняйте любые задания (включая реферальные) каждые 50 раз и забирайте +0.001 USDT за просмотр рекламы!",
+                task_bonus_claim_btn: "🎁 Забрати бонус (+0.001 USDT)",
+                task_bonus_locked_btn: "🔒 Выполнено: {cur} / {target} (+0.001 USDT)",
                 task_story_btn: "🔥 Посмотреть Story",
                 task_reaction_btn: "👍 Поставить реакцию",
                 task_referral_btn: "👥 Открыть бот",
@@ -1083,7 +1116,7 @@
                 cat_story: "🔥 Раскрутка Telegram Story",
                 cat_react: "👍 Реакции на посты",
                 cat_ref: "👥 Рефералы в боты/игры",
-                cat_sub: "📢 Подписки на каналы",
+                cat_sub: "📢 Подписки на канали",
                 soon_task: "🔒 Скоро новое задание",
                 in_dev: "⏳ В разработке",
                 tasks_header_story: "📋 Доступные задания (Сторис)",
@@ -1127,6 +1160,90 @@
                 else currentLang = 'en';
             }
             applyTranslations();
+        }
+
+        function updateTaskBonusUI() {
+            const t = translations[currentLang];
+            const titleEl = document.getElementById('txt-task-bonus-title');
+            const descEl = document.getElementById('txt-task-bonus-desc');
+            const progEl = document.getElementById('task-bonus-progress');
+            const btnEl = document.getElementById('btn-claim-task-bonus');
+
+            if (titleEl) titleEl.innerText = t.task_bonus_title;
+            if (descEl) descEl.innerText = t.task_bonus_desc;
+
+            const nextMilestone = (taskBonusClaims + 1) * TASKS_BONUS_STEP;
+            const currentInCycle = Math.min(tasksCompletedCount, nextMilestone);
+            const isAvailable = taskBonusAvailable || (Math.floor(tasksCompletedCount / TASKS_BONUS_STEP) > taskBonusClaims);
+
+            if (progEl) {
+                progEl.innerText = `${currentInCycle} / ${nextMilestone}`;
+            }
+
+            if (!btnEl) return;
+            if (isAvailable) {
+                btnEl.disabled = false;
+                btnEl.innerText = t.task_bonus_claim_btn;
+            } else {
+                btnEl.disabled = true;
+                btnEl.innerText = t.task_bonus_locked_btn
+                    .replace('{cur}', currentInCycle)
+                    .replace('{target}', nextMilestone);
+            }
+        }
+
+        async function claimFiftyTasksBonus() {
+            const t = translations[currentLang];
+            const btnEl = document.getElementById('btn-claim-task-bonus');
+            const isAvailable = taskBonusAvailable || (Math.floor(tasksCompletedCount / TASKS_BONUS_STEP) > taskBonusClaims);
+            if (!isAvailable) return;
+
+            if (!AdVideoController) {
+                alert("❌ Рекламний SDK не завантажено.");
+                return;
+            }
+
+            if (btnEl) btnEl.disabled = true;
+
+            AdVideoController.show().then(async () => {
+                try {
+                    const res = await fetch('/api/super-bonus', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            userId: userId,
+                            initData: window.Telegram.WebApp.initData
+                        })
+                    });
+                    const data = await res.json();
+
+                    if (res.ok && data.success) {
+                        balance = parseFloat(data.newBalance) || (balance + TASKS_BONUS_REWARD);
+                        document.getElementById('user-balance').innerText = balance.toFixed(4);
+
+                        if (data.tasks_completed_count !== undefined) {
+                            tasksCompletedCount = parseInt(data.tasks_completed_count) || 0;
+                        }
+                        if (data.task_bonus_claims !== undefined) {
+                            taskBonusClaims = parseInt(data.task_bonus_claims) || 0;
+                        }
+                        taskBonusAvailable = Boolean(data.task_bonus_available);
+
+                        updateTaskBonusUI();
+                        updateRefCounter();
+                        alert(`🎉 Вітаємо! Нараховано +${(parseFloat(data.winAmount) || TASKS_BONUS_REWARD).toFixed(4)} USDT!`);
+                    } else {
+                        alert("❌ " + (data.error || "Не вдалося отримати бонус"));
+                        updateTaskBonusUI();
+                    }
+                } catch (err) {
+                    alert(t.db_error);
+                    updateTaskBonusUI();
+                }
+            }).catch(() => {
+                alert(t.ads_error);
+                updateTaskBonusUI();
+            });
         }
 
         function applyTranslations() {
@@ -1211,6 +1328,7 @@
             document.getElementById('snake-attempts-left').innerText = snakeAttemptsLeft;
             document.getElementById('tower-attempts-left').innerText = towerAttemptsLeft;
             document.getElementById('jump-attempts-left').innerText = jumpAttemptsLeft;
+            updateTaskBonusUI();
             services.forEach(srv => updateLimitUI(srv));
             updateStreakUI();
             updateComboUI();
@@ -1300,6 +1418,9 @@
                     if (data.snake_attempts !== undefined) snakeAttemptsLeft = data.snake_attempts;
                     if (data.tower_attempts !== undefined) towerAttemptsLeft = data.tower_attempts;
                     if (data.jump_attempts !== undefined) jumpAttemptsLeft = data.jump_attempts;
+                    if (data.tasks_completed_count !== undefined) tasksCompletedCount = parseInt(data.tasks_completed_count) || 0;
+                    if (data.task_bonus_claims !== undefined) taskBonusClaims = parseInt(data.task_bonus_claims) || 0;
+                    if (data.task_bonus_available !== undefined) taskBonusAvailable = Boolean(data.task_bonus_available);
                     
                     document.getElementById('user-balance').innerText = balance.toFixed(4);
                     document.getElementById('user-game-points').innerText = gamePoints;
@@ -1308,6 +1429,7 @@
                     document.getElementById('tower-attempts-left').innerText = towerAttemptsLeft;
                     document.getElementById('jump-attempts-left').innerText = jumpAttemptsLeft;
                     document.getElementById('ref-bonus').innerText = `${rBonus.toFixed(4)} USDT`;
+                    updateTaskBonusUI();
                     
                     const pCountText = translations[currentLang].people_count;
                     document.getElementById('ref-count').innerText = `${data.ref_count} ${pCountText}`;
@@ -1354,6 +1476,10 @@
                     const pCountText = translations[currentLang].people_count;
                     document.getElementById('ref-count').innerText = `${data.ref_count} ${pCountText}`;
                     document.getElementById('ref-bonus').innerText = `${data.ref_bonus.toFixed(4)} USDT`;
+                    if (data.tasks_completed_count !== undefined) tasksCompletedCount = parseInt(data.tasks_completed_count) || 0;
+                    if (data.task_bonus_claims !== undefined) taskBonusClaims = parseInt(data.task_bonus_claims) || 0;
+                    if (data.task_bonus_available !== undefined) taskBonusAvailable = Boolean(data.task_bonus_available);
+                    updateTaskBonusUI();
                 }
             } catch (err) { console.error(err); }
         }
@@ -1365,7 +1491,10 @@
             element.classList.add('active');
 
             if (tabName === 'profile') updateRefCounter();
-            if (tabName === 'missions') loadCustomerTasks();
+            if (tabName === 'missions') {
+                updateTaskBonusUI();
+                loadCustomerTasks();
+            }
         }
 
         function selectTaskCategory(category) {
@@ -1799,6 +1928,12 @@
                                         if (claimRes.ok && claimData.success) {
                                             balance = claimData.newBalance;
                                             document.getElementById('user-balance').innerText = balance.toFixed(4);
+                                            if (claimData.tasks_completed_count !== undefined) {
+                                                tasksCompletedCount = parseInt(claimData.tasks_completed_count) || (tasksCompletedCount + 1);
+                                            } else {
+                                                tasksCompletedCount += 1;
+                                            }
+                                            updateTaskBonusUI();
                                             alert(`🎉 Успішно! Нараховано +${task.reward} USDT`);
                                             taskBtn.remove();
                                             if (container.children.length === 0) {
@@ -1861,6 +1996,12 @@
                                     if (claimRes.ok && claimData.success) {
                                         balance = claimData.newBalance;
                                         document.getElementById('user-balance').innerText = balance.toFixed(4);
+                                        if (claimData.tasks_completed_count !== undefined) {
+                                            tasksCompletedCount = parseInt(claimData.tasks_completed_count) || (tasksCompletedCount + 1);
+                                        } else {
+                                            tasksCompletedCount += 1;
+                                        }
+                                        updateTaskBonusUI();
                                         alert(`🎉 Успішно! Нараховано +${task.reward} USDT`);
                                         wrapper.remove();
                                         if (container.children.length === 0) {
@@ -1956,6 +2097,12 @@
                                         if (claimData.success) {
                                             balance = claimData.newBalance;
                                             document.getElementById('user-balance').innerText = balance.toFixed(4);
+                                            if (claimData.tasks_completed_count !== undefined) {
+                                                tasksCompletedCount = parseInt(claimData.tasks_completed_count) || (tasksCompletedCount + 1);
+                                            } else {
+                                                tasksCompletedCount += 1;
+                                            }
+                                            updateTaskBonusUI();
                                             alert('🎉 USDT credited successfully!');
                                             taskBtn.remove();
                                             if (container.children.length === 0) {
@@ -2015,6 +2162,12 @@
                 const data = await response.json();
 
                 if (response.ok && data.success) {
+                    if (data.tasks_completed_count !== undefined) {
+                        tasksCompletedCount = parseInt(data.tasks_completed_count) || (tasksCompletedCount + 1);
+                    } else {
+                        tasksCompletedCount += 1;
+                    }
+                    updateTaskBonusUI();
                     alert("🎉 Звіт успішно відправлено на перевірку!");
                     fileInput.value = "";
                     closeScreenshotModal();
