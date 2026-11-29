@@ -1,5 +1,3 @@
-// api/claim-task.js
-
 import admin from 'firebase-admin';
 
 if (!admin.apps.length) {
@@ -123,7 +121,7 @@ export default async function handler(req, res) {
             }
         }
 
-        // 5. Процес нарахування нагороди
+        // 5. Процес нарахування нагороди та оновлення лічильника виконаних завдань
         let defaultReward = 0.0005;
         if (taskData.type === 'telegram_subscription') defaultReward = 0.001;
         if (taskData.type === 'story_view') defaultReward = 0.0001;
@@ -134,8 +132,14 @@ export default async function handler(req, res) {
         const newBalance = currentBalance + reward;
         const referredBy = userData.referred_by || null;
 
-        // Оновлюємо дані користувача: новий баланс + фіксуємо виконання завдання в обох місцях для надійності
-        await userRef.update({ balance: newBalance });
+        const prevCompletedCount = parseInt(userData.tasks_completed_count) || 0;
+        const newTasksCompletedCount = prevCompletedCount + 1;
+
+        // Оновлюємо дані користувача: новий баланс + лічильник завдань + фіксуємо виконання завдання
+        await userRef.update({
+            balance: newBalance,
+            tasks_completed_count: newTasksCompletedCount
+        });
         await db.ref(`users/${userId}/completed_tasks/${taskId}`).set(true);
         await db.ref(`task_completions/${taskId}/${userId}`).set(true);
 
@@ -174,7 +178,11 @@ export default async function handler(req, res) {
             }
         }
 
-        return res.status(200).json({ success: true, newBalance: newBalance });
+        return res.status(200).json({
+            success: true,
+            newBalance: newBalance,
+            tasks_completed_count: newTasksCompletedCount
+        });
 
     } catch (e) {
         console.error("Database error in claim-task:", e);
