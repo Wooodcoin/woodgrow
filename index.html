@@ -396,7 +396,8 @@
             <div class="card">
                 <div class="balance-title" id="txt-balance-title">Мій Баланс</div>
                 <div class="balance-value"><span id="user-balance">0.0000</span> USDT</div>
-                <p style="color: var(--neon-green); font-size: 13px; font-weight: bold; margin-bottom: 0;" id="txt-choose-platform">⚡️ ОБЕРІТЬ ПЛАТФОРМУ ДЛЯ ЗАРОБІТКУ:</p>
+                <p style="color: var(--neon-green); font-size: 13px; font-weight: bold; margin-bottom: 4px;" id="txt-choose-platform">⚡️ ОБЕРІТЬ ПЛАТФОРМУ ДЛЯ ЗАРОБІТКУ:</p>
+                <p style="color: #d4d4d8; font-size: 11px; margin: 0;" id="txt-progressive-hint">📈 Чим більше переглядів сьогодні — тим вища нагорода (від 0.0001 до 0.0005 USDT)</p>
             </div>
 
             <!-- Щоденне Комбо -->
@@ -440,19 +441,19 @@
             <div style="margin-bottom: 15px;">
                 <div class="service-meta">
                     <span id="txt-srv1-title">Service 1</span>
-                    <span id="timer-service1" class="cooldown-timer">⏳ <span class="sec">120</span>s</span>
-                    <span id="limit-service1" class="limit-indicator">0 / 5</span>
+                    <span id="timer-service1" class="cooldown-timer">⏳ <span class="sec">30</span>s</span>
+                    <span id="limit-service1" class="limit-indicator">0 / 9</span>
                 </div>
-                <button class="btn" id="btn-service1" onclick="handleBtnClick('service1', watchAdsgramVideo)">Service 1 (+0.0005)</button>
+                <button class="btn" id="btn-service1" onclick="handleBtnClick('service1', watchAdsgramVideo)">Service 1 (+0.0001)</button>
             </div>
 
             <div style="margin-bottom: 15px;">
                 <div class="service-meta">
                     <span id="txt-srv2-title">Service 2</span>
-                    <span id="timer-service2" class="cooldown-timer">⏳ <span class="sec">120</span>s</span>
-                    <span id="limit-service2" class="limit-indicator">0 / 5</span>
+                    <span id="timer-service2" class="cooldown-timer">⏳ <span class="sec">30</span>s</span>
+                    <span id="limit-service2" class="limit-indicator">0 / 9</span>
                 </div>
-                <button class="btn" id="btn-service2" onclick="handleBtnClick('service2', () => startDirectLinkTimer('service2', 'https://omg10.com/4/11233766'))">Service 2 (+0.0005)</button>
+                <button class="btn" id="btn-service2" onclick="handleBtnClick('service2', () => startDirectLinkTimer('service2', getNextService2Link()))">Service 2 (+0.0001)</button>
             </div>
 
             <!-- Адмін-панель -->
@@ -539,25 +540,21 @@
                 <h3 id="txt-new-missions-title" style="font-size: 14px; margin-bottom: 10px;">🎯 Види завдань</h3>
                 
                 <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <!-- Кнопка 1: Перегляди Telegram Story (NEW) -->
                     <button class="btn" id="btn-cat-story" style="background: rgba(15, 25, 30, 0.9); border: 1.5px solid var(--neon-aqua); color: var(--neon-aqua); padding: 10px 12px; font-size: 13px; margin: 0; display: flex; justify-content: space-between; align-items: center;" onclick="selectTaskCategory('story')">
                         <span id="txt-cat-story-label">🔥 Перегляди Telegram Story</span>
                         <span style="font-size: 11px; background: rgba(0,245,212,0.2); color: var(--neon-aqua); padding: 2px 6px; border-radius: 6px;">0.0001 USDT</span>
                     </button>
 
-                    <!-- Кнопка 2: Реакції на пости -->
                     <button class="btn" id="btn-cat-reactions" style="background: rgba(15, 25, 30, 0.9); border: 1.5px solid rgba(212,175,55,0.4); color: var(--neon-green); padding: 10px 12px; font-size: 13px; margin: 0; display: flex; justify-content: space-between; align-items: center;" onclick="selectTaskCategory('reactions')">
                         <span id="txt-cat-react-label">👍 Реакції на пости</span>
                         <span style="font-size: 11px; background: rgba(13,242,93,0.2); color: var(--neon-green); padding: 2px 6px; border-radius: 6px;">0.0005 USDT</span>
                     </button>
 
-                    <!-- Кнопка 3: Реферали в боти/ігри -->
                     <button class="btn" id="btn-cat-referrals" style="background: rgba(15, 25, 30, 0.9); border: 1.5px solid rgba(212,175,55,0.4); color: var(--neon-aqua); padding: 10px 12px; font-size: 13px; margin: 0; display: flex; justify-content: space-between; align-items: center;" onclick="selectTaskCategory('referrals')">
                         <span id="txt-cat-ref-label">👥 Реферали в боти/ігри</span>
                         <span style="font-size: 11px; background: rgba(0,245,212,0.2); color: var(--neon-aqua); padding: 2px 6px; border-radius: 6px;">0.002 USDT</span>
                     </button>
 
-                    <!-- Кнопка 4: Підписки на Telegram-канали -->
                     <button class="btn" id="btn-cat-subscriptions" style="background: rgba(15, 25, 30, 0.9); border: 1.5px solid rgba(212,175,55,0.4); color: var(--gold-color); padding: 10px 12px; font-size: 13px; margin: 0; display: flex; justify-content: space-between; align-items: center;" onclick="selectTaskCategory('subscriptions')">
                         <span id="txt-cat-sub-label">📢 Підписки на канали</span>
                         <span style="font-size: 11px; background: rgba(212,175,55,0.2); color: var(--gold-color); padding: 2px 6px; border-radius: 6px;">0.001 USDT</span>
@@ -633,10 +630,10 @@
                 <p style="color: #a1a1aa; font-size: 13px; margin-bottom: 15px;" id="txt-support-desc">Допоможіть проєкту розвиватися! Цей перегляд добровільний, він сильно допомагає адміну формувати резерв виплат для користувачів.</p>
                 <div class="service-meta" style="margin-top: 0; margin-bottom: 5px;">
                     <span id="txt-support-meta">Dobrovilne video</span>
-                    <span id="timer-support" class="cooldown-timer">⏳ <span class="sec">120</span>s</span>
-                    <span id="limit-support" class="limit-indicator">0 / 5</span>
+                    <span id="timer-support" class="cooldown-timer">⏳ <span class="sec">30</span>s</span>
+                    <span id="limit-support" class="limit-indicator">0 / 9</span>
                 </div>
-                <button class="btn" id="btn-support" style="background: var(--gold-gradient);" onclick="handleBtnClick('support', () => startDirectLinkTimer('support', 'https://omg10.com/4/11217999'))">🍿 Підтримати WoodGrow (+0 USDT)</button>
+                <button class="btn" id="btn-support" style="background: var(--gold-gradient);" onclick="handleBtnClick('support', () => startDirectLinkTimer('support', 'https://uplcm.com/4/11217999'))">🍿 Підтримати WoodGrow (+0 USDT)</button>
             </div>
 
             <div class="card">
@@ -796,11 +793,40 @@
             userId = tg.initDataUnsafe.user.id.toString();
         }
 
-        const MAX_VIEWS = 5;
+        const MAX_VIEWS = 9;
+        const COOLDOWN_MS = 30 * 1000; // 30 секунд між переглядами
+        const DIRECT_LINK_WAIT_SEC = 15; // 15 секунд таймер очікування після відкриття посилання
         const TASKS_BONUS_STEP = 50;
         const TASKS_BONUS_REWARD = 0.001;
         const services = ['service1', 'service2', 'support'];
-        const configRewards = { service1: 0.0005, service2: 0.0005, support: 0.0000 };
+
+        const PROGRESSIVE_REWARDS = [
+            0.0001,
+            0.0001,
+            0.0002,
+            0.0002,
+            0.0003,
+            0.0003,
+            0.0004,
+            0.0004,
+            0.0005
+        ];
+
+        const SERVICE2_LINKS = [
+            "https://uplcm.com/4/11233766",
+            "https://uplcm.com/4/11217999"
+        ];
+
+        function getRewardForService(serviceKey, currentViewCount) {
+            if (serviceKey === 'support') return 0.0000;
+            const idx = Math.max(0, Math.min(PROGRESSIVE_REWARDS.length - 1, parseInt(currentViewCount) || 0));
+            return PROGRESSIVE_REWARDS[idx];
+        }
+
+        function getNextService2Link() {
+            const idx = (parseInt(viewCounts.service2) || 0) % SERVICE2_LINKS.length;
+            return SERVICE2_LINKS[idx];
+        }
 
         let balance = 0.0000;
         let streakDay = 1;
@@ -844,6 +870,7 @@
             uk: {
                 balance_title: "Мій Баланс",
                 choose_platform: "⚡️ ОБЕРІТЬ ПЛАТФОРМУ ДЛЯ ЗАРОБІТКУ:",
+                progressive_hint: "📈 Чим більше переглядів сьогодні — тим вища нагорода (від 0.0001 до 0.0005 USDT)",
                 streak_title: "📅 Щоденний чекін",
                 combo_title: "🧩 Щоденне Комбо (+0.0002 USDT)",
                 combo_desc: "Оберіть 3 правильні елементи та перевірте комбінацію!",
@@ -941,6 +968,7 @@
             en: {
                 balance_title: "My Balance",
                 choose_platform: "⚡️ CHOOSE A PLATFORM TO EARN:",
+                progressive_hint: "📈 More views today means a higher reward (from 0.0001 to 0.0005 USDT)",
                 streak_title: "📅 Daily Check-in",
                 combo_title: "🧩 Daily Combo (+0.0002 USDT)",
                 combo_desc: "Choose 3 correct elements and verify the combination!",
@@ -1038,6 +1066,7 @@
             ru: {
                 balance_title: "Мой Баланс",
                 choose_platform: "⚡️ ВЫБЕРИТЕ ПЛАТФОРМУ ДЛЯ ЗАРАБОТКА:",
+                progressive_hint: "📈 Чем больше просмотров сегодня — тем выше награда (от 0.0001 до 0.0005 USDT)",
                 streak_title: "📅 Ежедневный чекин",
                 combo_title: "🧩 Ежедневное Комбо (+0.0002 USDT)",
                 combo_desc: "Выберите 3 правильных элемента и проверьте комбинацию!",
@@ -1250,6 +1279,9 @@
             const t = translations[currentLang];
             document.getElementById('txt-balance-title').innerText = t.balance_title;
             document.getElementById('txt-choose-platform').innerText = t.choose_platform;
+            if (document.getElementById('txt-progressive-hint')) {
+                document.getElementById('txt-progressive-hint').innerText = t.progressive_hint;
+            }
             document.getElementById('txt-streak-title').innerText = t.streak_title;
             document.getElementById('txt-combo-title').innerText = t.combo_title;
             document.getElementById('txt-combo-desc').innerText = t.combo_desc;
@@ -1392,7 +1424,7 @@
             }
 
             if (serviceKey === 'service1') {
-                localStorage.setItem(`wg_cooldown_service1`, (Date.now() + 120000).toString());
+                localStorage.setItem(`wg_cooldown_service1`, (Date.now() + COOLDOWN_MS).toString());
                 checkSingleCooldown('service1');
             }
 
@@ -1525,13 +1557,26 @@
             const limitSpan = document.getElementById(`limit-${serviceKey}`);
             if (!limitSpan) return;
             
-            limitSpan.innerText = `${viewCounts[serviceKey]} / ${MAX_VIEWS}`;
+            const currentViews = parseInt(viewCounts[serviceKey]) || 0;
+            const nextReward = getRewardForService(serviceKey, currentViews);
+
+            limitSpan.innerText = `${currentViews} / ${MAX_VIEWS}`;
             const btn = document.getElementById(`btn-${serviceKey}`);
             if (!btn) return;
 
-            if (viewCounts[serviceKey] >= MAX_VIEWS) {
+            if (!btn.classList.contains('ready-claim') && !btn.disabled) {
+                if (serviceKey === 'service1') {
+                    btn.innerText = `Service 1 (+${nextReward.toFixed(4)})`;
+                } else if (serviceKey === 'service2') {
+                    btn.innerText = `Service 2 (+${nextReward.toFixed(4)})`;
+                } else if (serviceKey === 'support') {
+                    btn.innerText = translations[currentLang].btn_support;
+                }
+            }
+
+            if (serviceKey !== 'support' && currentViews >= MAX_VIEWS) {
                 limitSpan.className = 'limit-indicator maxed';
-                limitSpan.innerText = "5 / 5 🛑";
+                limitSpan.innerText = `${MAX_VIEWS} / ${MAX_VIEWS} 🛑`;
                 btn.disabled = true;
                 btn.className = "btn";
             } else {
@@ -1704,15 +1749,15 @@
 
             if (btn.classList.contains('ready-claim')) {
                 btn.classList.remove('ready-claim');
-                if (serviceKey === 'service2') btn.innerText = "Service 2 (+0.0005)";
-                if (serviceKey === 'support') btn.innerText = t.btn_support;
+                updateLimitUI(serviceKey);
                 rewardUserServer(serviceKey);
                 return;
             }
 
             tg.openLink(url);
             btn.disabled = true;
-            let timeLeft = 20;
+            let timeLeft = DIRECT_LINK_WAIT_SEC;
+            const previewReward = getRewardForService(serviceKey, viewCounts[serviceKey]);
             btn.innerText = `${t.checking} ${timeLeft}s`;
 
             if (activeLinkTimers[serviceKey]) clearInterval(activeLinkTimers[serviceKey]);
@@ -1722,7 +1767,7 @@
                     clearInterval(activeLinkTimers[serviceKey]);
                     btn.disabled = false;
                     btn.classList.add('ready-claim');
-                    btn.innerText = `${t.claim_bonus} (+${configRewards[serviceKey]})`;
+                    btn.innerText = `${t.claim_bonus} (+${previewReward.toFixed(4)})`;
                 } else {
                     btn.innerText = `${t.checking} ${timeLeft}s`;
                 }
@@ -1740,13 +1785,17 @@
                 if (response.ok && data.success) {
                     balance = data.newBalance;
                     document.getElementById('user-balance').innerText = balance.toFixed(4);
-                    viewCounts[serviceKey] += 1;
+                    if (data.viewCounts && data.viewCounts[serviceKey] !== undefined) {
+                        viewCounts[serviceKey] = data.viewCounts[serviceKey];
+                    } else {
+                        viewCounts[serviceKey] += 1;
+                    }
                     localStorage.setItem(`wg_views_${serviceKey}`, viewCounts[serviceKey].toString());
                     updateLimitUI(serviceKey);
 
                     if (serviceKey === 'support') alert(translations[currentLang].support_thanks);
                     if (serviceKey !== 'service1' && viewCounts[serviceKey] < MAX_VIEWS) {
-                        localStorage.setItem(`wg_cooldown_${serviceKey}`, (Date.now() + 120000).toString());
+                        localStorage.setItem(`wg_cooldown_${serviceKey}`, (Date.now() + COOLDOWN_MS).toString());
                         checkSingleCooldown(serviceKey);
                     }
                     updateRefCounter();
@@ -1764,7 +1813,7 @@
         }
 
         function checkSingleCooldown(serviceKey) {
-            if (viewCounts[serviceKey] >= MAX_VIEWS) return;
+            if (serviceKey !== 'support' && viewCounts[serviceKey] >= MAX_VIEWS) return;
             const btn = document.getElementById(`btn-${serviceKey}`);
             const timerBox = document.getElementById(`timer-${serviceKey}`);
             const expireTime = localStorage.getItem(`wg_cooldown_${serviceKey}`);
@@ -1781,17 +1830,23 @@
                 if (btn.intervalId) clearInterval(btn.intervalId);
                 btn.intervalId = setInterval(() => {
                     const curRemaining = Math.ceil((expireTime - Date.now()) / 1000);
-                    if (curRemaining <= 0 || viewCounts[serviceKey] >= MAX_VIEWS) {
+                    if (curRemaining <= 0 || (serviceKey !== 'support' && viewCounts[serviceKey] >= MAX_VIEWS)) {
                         clearInterval(btn.intervalId);
                         localStorage.removeItem(`wg_cooldown_${serviceKey}`);
                         timerBox.style.display = 'none';
-                        if (viewCounts[serviceKey] < MAX_VIEWS) btn.disabled = false;
+                        if (serviceKey === 'support' || viewCounts[serviceKey] < MAX_VIEWS) {
+                            btn.disabled = false;
+                            updateLimitUI(serviceKey);
+                        }
                     } else {
                         timerBox.querySelector('.sec').innerText = curRemaining;
                     }
                 }, 1000);
             } else {
-                if (viewCounts[serviceKey] < MAX_VIEWS && !btn.classList.contains('ready-claim')) btn.disabled = false;
+                if ((serviceKey === 'support' || viewCounts[serviceKey] < MAX_VIEWS) && !btn.classList.contains('ready-claim')) {
+                    btn.disabled = false;
+                    updateLimitUI(serviceKey);
+                }
                 timerBox.style.display = 'none';
                 localStorage.removeItem(`wg_cooldown_${serviceKey}`);
             }
@@ -1881,7 +1936,7 @@
                             taskBtn.style.fontSize = '13px';
                             let isTimerStarted = false;
                             let isTimerFinished = false;
-                            let countdown = 15; // 15 секунд таймер очікування
+                            let countdown = 15;
                             let timerInterval = null;
 
                             taskBtn.style.background = 'var(--gold-gradient)';
