@@ -453,7 +453,7 @@
                     <span id="timer-service2" class="cooldown-timer">⏳ <span class="sec">30</span>s</span>
                     <span id="limit-service2" class="limit-indicator">0 / 9</span>
                 </div>
-                <button class="btn" id="btn-service2" onclick="handleBtnClick('service2', () => startDirectLinkTimer('service2', getNextService2Link()))">Service 2 (+0.0001)</button>
+                <button class="btn" id="btn-service2" onclick="handleBtnClick('service2', watchService2RewardedAd)">Service 2 (+0.0001)</button>
             </div>
 
             <!-- Адмін-панель -->
@@ -812,20 +812,10 @@
             0.0005
         ];
 
-        const SERVICE2_LINKS = [
-            "https://uplcm.com/4/11233766",
-            "https://uplcm.com/4/11217999"
-        ];
-
         function getRewardForService(serviceKey, currentViewCount) {
             if (serviceKey === 'support') return 0.0000;
             const idx = Math.max(0, Math.min(PROGRESSIVE_REWARDS.length - 1, parseInt(currentViewCount) || 0));
             return PROGRESSIVE_REWARDS[idx];
-        }
-
-        function getNextService2Link() {
-            const idx = (parseInt(viewCounts.service2) || 0) % SERVICE2_LINKS.length;
-            return SERVICE2_LINKS[idx];
         }
 
         let balance = 0.0000;
@@ -1423,9 +1413,9 @@
                 firebase.analytics().logEvent('click_ad_service', { service: serviceKey });
             }
 
-            if (serviceKey === 'service1') {
-                localStorage.setItem(`wg_cooldown_service1`, (Date.now() + COOLDOWN_MS).toString());
-                checkSingleCooldown('service1');
+            if (serviceKey === 'service1' || serviceKey === 'service2') {
+                localStorage.setItem(`wg_cooldown_${serviceKey}`, (Date.now() + COOLDOWN_MS).toString());
+                checkSingleCooldown(serviceKey);
             }
 
             actionFunction();
@@ -1712,6 +1702,30 @@
             });
         }
 
+        function watchService2RewardedAd() {
+            if (typeof window.show_11189906 !== 'function') {
+                localStorage.removeItem('wg_cooldown_service2');
+                const timerBox = document.getElementById('timer-service2');
+                if (timerBox) timerBox.style.display = 'none';
+                const btn = document.getElementById('btn-service2');
+                if (btn && viewCounts['service2'] < MAX_VIEWS) btn.disabled = false;
+                alert("❌ SDK реклами (show_11189906) не завантажено.");
+                return;
+            }
+
+            // Rewarded interstitial
+            show_11189906().then(() => {
+                rewardUserServer('service2');
+            }).catch(() => {
+                localStorage.removeItem('wg_cooldown_service2');
+                const timerBox = document.getElementById('timer-service2');
+                if (timerBox) timerBox.style.display = 'none';
+                const btn = document.getElementById('btn-service2');
+                if (btn && viewCounts['service2'] < MAX_VIEWS) btn.disabled = false;
+                alert(translations[currentLang].ads_error);
+            });
+        }
+
         function handleStreakClick(dayNum) {
             if (streakClaimedToday || dayNum !== streakDay) return;
             if (!AdVideoController) { alert("Рекламний SDK не завантажено."); return; }
@@ -1794,16 +1808,17 @@
                     updateLimitUI(serviceKey);
 
                     if (serviceKey === 'support') alert(translations[currentLang].support_thanks);
-                    if (serviceKey !== 'service1' && viewCounts[serviceKey] < MAX_VIEWS) {
+                    if (serviceKey !== 'service1' && serviceKey !== 'service2' && viewCounts[serviceKey] < MAX_VIEWS) {
                         localStorage.setItem(`wg_cooldown_${serviceKey}`, (Date.now() + COOLDOWN_MS).toString());
                         checkSingleCooldown(serviceKey);
                     }
                     updateRefCounter();
                 } else {
-                    if (serviceKey === 'service1') {
-                        localStorage.removeItem('wg_cooldown_service1');
-                        document.getElementById('timer-service1').style.display = 'none';
-                        updateLimitUI('service1');
+                    if (serviceKey === 'service1' || serviceKey === 'service2') {
+                        localStorage.removeItem(`wg_cooldown_${serviceKey}`);
+                        const timerBox = document.getElementById(`timer-${serviceKey}`);
+                        if (timerBox) timerBox.style.display = 'none';
+                        updateLimitUI(serviceKey);
                     }
                     alert("Security Error: " + (data.error || "Rejected"));
                 }
