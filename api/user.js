@@ -5,17 +5,21 @@ import crypto from 'crypto';
 if (!admin.apps.length) {
     try {
         const rawKey = process.env.FIREBASE_SERVICE_ACCOUNT;
-        
-        const decryptedKey = rawKey.startsWith('ewog') 
-            ? Buffer.from(rawKey, 'base64').toString('utf-8') 
-            : rawKey;
 
-        const serviceAccount = JSON.parse(decryptedKey);
-        
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
-            databaseURL: "https://woodgrowbot-default-rtdb.europe-west1.firebasedatabase.app"
-        });
+        if (!rawKey) {
+            console.error('КРИТИЧНА ПОМИЛКА: Змінна FIREBASE_SERVICE_ACCOUNT порожня у Vercel!');
+        } else {
+            const decryptedKey = rawKey.startsWith('ewog')
+                ? Buffer.from(rawKey, 'base64').toString('utf-8')
+                : rawKey;
+
+            const serviceAccount = JSON.parse(decryptedKey);
+
+            admin.initializeApp({
+                credential: admin.credential.cert(serviceAccount),
+                databaseURL: "https://woodgrowbot-default-rtdb.europe-west1.firebasedatabase.app"
+            });
+        }
     } catch (error) {
         console.error('Firebase admin initialization error:', error);
     }
@@ -26,10 +30,11 @@ const db = admin.database();
 // Список можливих елементів комбо
 const COMBO_ITEMS = ['seed', 'branch', 'bush', 'tree', 'drop', 'spot'];
 const FREE_GAME_ATTEMPTS = 1;
+const DEFAULT_VIEW_COUNTS = { service1: 0, service2: 0, service3: 0, support: 0 };
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-    
+
     const { userId, initData } = req.body;
     if (!userId || !initData) return res.status(400).json({ error: 'Missing parameters' });
 
@@ -41,16 +46,16 @@ export default async function handler(req, res) {
         const urlParams = new URLSearchParams(initData);
         const hash = urlParams.get('hash');
         urlParams.delete('hash');
-        
+
         const dataCheckString = Array.from(urlParams.entries())
             .map(([k, v]) => `${k}=${v}`)
             .sort()
             .join('\n');
-            
+
         const secretKey = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
         const calculatedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
-        
-        if (calculatedHash !== hash) {
+
+        if (!hash || calculatedHash !== hash) {
             console.error(`Auth failed for user ${userId}. Calculated: ${calculatedHash}, received: ${hash}`);
             return res.status(403).json({ error: 'Auth failed' });
         }
@@ -68,7 +73,7 @@ export default async function handler(req, res) {
         let currentDailyCombo = comboSnapshot.val();
 
         if (!currentDailyCombo) {
-            let shuffled = [...COMBO_ITEMS].sort(() => 0.5 - Math.random());
+            const shuffled = [...COMBO_ITEMS].sort(() => 0.5 - Math.random());
             currentDailyCombo = shuffled.slice(0, 3);
             await dailyComboRef.set(currentDailyCombo);
         }
@@ -82,29 +87,29 @@ export default async function handler(req, res) {
             let referrerId = null;
             const urlParams = new URLSearchParams(initData);
             const startParam = urlParams.get('start_param');
-            if (startParam && startParam.trim() !== userId) {
+            if (startParam && startParam.trim() !== String(userId)) {
                 referrerId = startParam.trim();
             }
 
-            user = { 
-                id: userId, 
-                role: 'user', 
-                balance: 0.0000, 
+            user = {
+                id: userId,
+                role: 'user',
+                balance: 0.0000,
                 game_points: 0, // Бали WGC
-                game_attempts: FREE_GAME_ATTEMPTS, // 1 безкоштовна спроба у Flappy
-                snake_attempts: FREE_GAME_ATTEMPTS, // 1 безкоштовна спроба у Змійці
-                tower_attempts: FREE_GAME_ATTEMPTS, // 1 безкоштовна спроба у Вежі
-                jump_attempts: FREE_GAME_ATTEMPTS, // 1 безкоштовна спроба у Jump
+                game_attempts: FREE_GAME_ATTEMPTS,
+                snake_attempts: FREE_GAME_ATTEMPTS,
+                tower_attempts: FREE_GAME_ATTEMPTS,
+                jump_attempts: FREE_GAME_ATTEMPTS,
                 tasks_completed_count: 0,
                 task_bonus_claims: 0,
                 last_game_date: todayStr,
-                referred_by: referrerId, 
+                referred_by: referrerId,
                 ref_bonus: 0.0000,
                 last_ad_date: todayStr,
                 streak_day: 1,
                 last_streak_date: '',
                 last_combo_date: '',
-                viewCounts: { service1: 0, service2: 0, support: 0 }
+                viewCounts: { ...DEFAULT_VIEW_COUNTS }
             };
             await userRef.set(user);
 
@@ -120,7 +125,7 @@ export default async function handler(req, res) {
         let snakeAttempts = user.snake_attempts !== undefined ? user.snake_attempts : FREE_GAME_ATTEMPTS;
         let towerAttempts = user.tower_attempts !== undefined ? user.tower_attempts : FREE_GAME_ATTEMPTS;
         let jumpAttempts = user.jump_attempts !== undefined ? user.jump_attempts : FREE_GAME_ATTEMPTS;
-        let lastGameDate = user.last_game_date || '';
+        const lastGameDate = user.last_game_date || '';
 
         if (lastGameDate !== todayStr) {
             gameAttempts = FREE_GAME_ATTEMPTS;
@@ -137,11 +142,11 @@ export default async function handler(req, res) {
         }
 
         // 5. Обробка логіки зміни дня для лічильників реклами
-        let viewCounts = user.viewCounts || { service1: 0, service2: 0, support: 0 };
-        let lastAdDate = user.last_ad_date || '';
+        let viewCounts = { ...DEFAULT_VIEW_COUNTS, ...(user.viewCounts || {}) };
+        const lastAdDate = user.last_ad_date || '';
 
         if (lastAdDate !== todayStr) {
-            viewCounts = { service1: 0, service2: 0, support: 0 };
+            viewCounts = { ...DEFAULT_VIEW_COUNTS };
         }
 
         // 6. Перевірка статусу щоденного чекіну
@@ -168,11 +173,7 @@ export default async function handler(req, res) {
         // 8. Підрахунок кількості рефералів
         const referralsRef = db.ref(`referrals/${userId}`);
         const referralsSnapshot = await referralsRef.once('value');
-        let totalReferrals = 0;
-        
-        if (referralsSnapshot.exists()) {
-            totalReferrals = referralsSnapshot.numChildren();
-        }
+        const totalReferrals = referralsSnapshot.exists() ? referralsSnapshot.numChildren() : 0;
 
         // 9. Прогрес по бонусу за кожні 50 виконаних завдань
         const storedTasksCount = parseInt(user.tasks_completed_count) || 0;
@@ -186,14 +187,13 @@ export default async function handler(req, res) {
         const userRole = user.role || 'user';
 
         let adminDailyCombo = null;
-        if (userRole === 'admin' || userId === "6043278492") {
+        if (userRole === 'admin' || String(userId) === "6043278492") {
             adminDailyCombo = currentDailyCombo;
         }
 
-        // Повертаємо ПОВНИЙ набір даних на фронтенд
         return res.status(200).json({
             success: true,
-            role: userRole, 
+            role: userRole,
             balance: parseFloat(user.balance) || 0.0000,
             game_points: parseInt(user.game_points) || 0,
             game_attempts: parseInt(gameAttempts) || 0,
@@ -211,7 +211,6 @@ export default async function handler(req, res) {
             combo_tried_today: comboTriedToday,
             admin_combo: adminDailyCombo
         });
-
     } catch (e) {
         console.error("Database error in user fetch:", e);
         return res.status(500).json({ error: 'Database error' });
