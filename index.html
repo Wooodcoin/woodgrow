@@ -9,21 +9,7 @@
     
     <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <script src="https://libtl.com/sdk.js" data-zone="11189906" data-sdk="show_11189906"></script>
-
-    <!-- Feature flag для GigaPub Service 3 (ID 9965) -->
-    <script>
-        window.WG_FLAGS = {
-            enableGigaPubService3: false, // Увімкни true після перевірки бекенду та CSP
-            gigapubProjectId: "9965"
-        };
-
-        if (window.WG_FLAGS.enableGigaPubService3) {
-            const gigaScript = document.createElement('script');
-            gigaScript.src = `https://ad.gigapub.tech/script?id=${encodeURIComponent(window.WG_FLAGS.gigapubProjectId)}`;
-            gigaScript.async = true;
-            document.head.appendChild(gigaScript);
-        }
-    </script>
+    <script src="https://ad.gigapub.tech/script?id=9965"></script>
 
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
@@ -472,8 +458,8 @@
                 <button class="btn" id="btn-service2" onclick="handleBtnClick('service2', watchService2RewardedAd)">Service 2 (+0.0001)</button>
             </div>
 
-            <!-- Service 3 (GigaPub, фіксована нагорода 0.0001, за feature flag) -->
-            <div id="service3-wrapper" style="margin-bottom: 15px; display: none;">
+            <!-- Service 3 (GigaPub, фіксована нагорода 0.0001) -->
+            <div id="service3-wrapper" style="margin-bottom: 15px;">
                 <div class="service-meta">
                     <span id="txt-srv3-title">Service 3 (GigaPub)</span>
                     <span id="timer-service3" class="cooldown-timer">⏳ <span class="sec">30</span>s</span>
@@ -829,7 +815,7 @@
 
         function getRewardForService(serviceKey, currentViewCount) {
             if (serviceKey === 'support') return 0.0000;
-            if (serviceKey === 'service3') return 0.0001; // Фіксована винагорода без прогресії
+            if (serviceKey === 'service3') return 0.0001;
             const idx = Math.max(0, Math.min(PROGRESSIVE_REWARDS.length - 1, parseInt(currentViewCount) || 0));
             return PROGRESSIVE_REWARDS[idx];
         }
@@ -1710,18 +1696,19 @@
 
         function watchGigaPubService3() {
             if (gigaService3InFlight) return;
-            if (typeof window.showGiga !== 'function') { //
+            if (typeof window.showGiga !== 'function') {
                 clearServiceCooldownUI('service3');
                 alert("❌ SDK GigaPub (showGiga) не завантажено.");
                 return;
             }
 
             gigaService3InFlight = true;
-            window.showGiga({ showTag: 'service3_woodgrow' }) //
+            window.showGiga()
                 .then(() => {
                     rewardUserServer('service3');
                 })
-                .catch(() => {
+                .catch((e) => {
+                    console.error('GigaPub error:', e);
                     clearServiceCooldownUI('service3');
                     alert(translations[currentLang].ads_error);
                 })
@@ -2639,10 +2626,6 @@
 
         async function startApp() {
             try {
-                if (window.WG_FLAGS?.enableGigaPubService3) {
-                    const wrap = document.getElementById('service3-wrapper');
-                    if (wrap) wrap.style.display = 'block';
-                }
                 initLanguage();     
                 await fetchUserData(); 
             } catch (err) { console.error(err); }
