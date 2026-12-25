@@ -21,6 +21,8 @@ if (!admin.apps.length) {
 }
 
 const db = admin.database();
+const FREE_GAME_ATTEMPTS = 1;
+const AD_BONUS_ATTEMPTS = 5;
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -65,10 +67,10 @@ export default async function handler(req, res) {
 
         const userData = userSnapshot.val();
         
-        let currentSnakeAttempts = userData.snake_attempts !== undefined ? userData.snake_attempts : 5;
-        let currentGameAttempts = userData.game_attempts !== undefined ? userData.game_attempts : 10;
-        let currentTowerAttempts = userData.tower_attempts !== undefined ? userData.tower_attempts : 5;
-        let currentJumpAttempts = userData.jump_attempts !== undefined ? userData.jump_attempts : 5;
+        let currentSnakeAttempts = userData.snake_attempts !== undefined ? userData.snake_attempts : FREE_GAME_ATTEMPTS;
+        let currentGameAttempts = userData.game_attempts !== undefined ? userData.game_attempts : FREE_GAME_ATTEMPTS;
+        let currentTowerAttempts = userData.tower_attempts !== undefined ? userData.tower_attempts : FREE_GAME_ATTEMPTS;
+        let currentJumpAttempts = userData.jump_attempts !== undefined ? userData.jump_attempts : FREE_GAME_ATTEMPTS;
 
         // Дія: старт гри (списання спроби на сервері одразу при натисканні Старт)
         if (action === 'start_game') {
@@ -102,16 +104,16 @@ export default async function handler(req, res) {
         // Дія: додавання спроб за перегляд реклами (+5 спроб)
         if (action === 'add_attempts') {
             if (gameName === 'snake') {
-                currentSnakeAttempts += 5;
+                currentSnakeAttempts += AD_BONUS_ATTEMPTS;
                 await userRef.update({ snake_attempts: currentSnakeAttempts });
             } else if (gameName === 'flappy') {
-                currentGameAttempts += 5;
+                currentGameAttempts += AD_BONUS_ATTEMPTS;
                 await userRef.update({ game_attempts: currentGameAttempts });
             } else if (gameName === 'tower_stack') {
-                currentTowerAttempts += 5;
+                currentTowerAttempts += AD_BONUS_ATTEMPTS;
                 await userRef.update({ tower_attempts: currentTowerAttempts });
             } else if (gameName === 'jump_game') {
-                currentJumpAttempts += 5;
+                currentJumpAttempts += AD_BONUS_ATTEMPTS;
                 await userRef.update({ jump_attempts: currentJumpAttempts });
             }
 
@@ -161,7 +163,7 @@ export default async function handler(req, res) {
         };
         await userRef.update(updateData);
 
-        // 3. ✨ Створюємо/оновлюємо окрему гілку для швидкого догляду активних гравців (`active_players/${userId}`)
+        // 3. Створюємо/оновлюємо окрему гілку для швидкого догляду активних гравців (`active_players/${userId}`)
         const activePlayerRef = db.ref(`active_players/${userId}`);
         const activeSnapshot = await activePlayerRef.once('value');
         let activeData = activeSnapshot.exists() ? activeSnapshot.val() : { 
