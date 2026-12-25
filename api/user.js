@@ -25,6 +25,7 @@ const db = admin.database();
 
 // Список можливих елементів комбо
 const COMBO_ITEMS = ['seed', 'branch', 'bush', 'tree', 'drop', 'spot'];
+const FREE_GAME_ATTEMPTS = 1;
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -90,9 +91,10 @@ export default async function handler(req, res) {
                 role: 'user', 
                 balance: 0.0000, 
                 game_points: 0, // Бали WGC
-                game_attempts: 10, // 10 безкоштовних спроб у Flappy
-                snake_attempts: 5, // 5 безкоштовних спроб у Змійці
-                tower_attempts: 5, // 5 безкоштовних спроб у Вежі
+                game_attempts: FREE_GAME_ATTEMPTS, // 1 безкоштовна спроба у Flappy
+                snake_attempts: FREE_GAME_ATTEMPTS, // 1 безкоштовна спроба у Змійці
+                tower_attempts: FREE_GAME_ATTEMPTS, // 1 безкоштовна спроба у Вежі
+                jump_attempts: FREE_GAME_ATTEMPTS, // 1 безкоштовна спроба у Jump
                 tasks_completed_count: 0,
                 task_bonus_claims: 0,
                 last_game_date: todayStr,
@@ -114,19 +116,22 @@ export default async function handler(req, res) {
         }
 
         // 4. Перевірка оновлення спроб ігор при наступному дні
-        let gameAttempts = user.game_attempts !== undefined ? user.game_attempts : 10;
-        let snakeAttempts = user.snake_attempts !== undefined ? user.snake_attempts : 5;
-        let towerAttempts = user.tower_attempts !== undefined ? user.tower_attempts : 5;
+        let gameAttempts = user.game_attempts !== undefined ? user.game_attempts : FREE_GAME_ATTEMPTS;
+        let snakeAttempts = user.snake_attempts !== undefined ? user.snake_attempts : FREE_GAME_ATTEMPTS;
+        let towerAttempts = user.tower_attempts !== undefined ? user.tower_attempts : FREE_GAME_ATTEMPTS;
+        let jumpAttempts = user.jump_attempts !== undefined ? user.jump_attempts : FREE_GAME_ATTEMPTS;
         let lastGameDate = user.last_game_date || '';
 
         if (lastGameDate !== todayStr) {
-            gameAttempts = 10; 
-            snakeAttempts = 5; 
-            towerAttempts = 5;
+            gameAttempts = FREE_GAME_ATTEMPTS;
+            snakeAttempts = FREE_GAME_ATTEMPTS;
+            towerAttempts = FREE_GAME_ATTEMPTS;
+            jumpAttempts = FREE_GAME_ATTEMPTS;
             await userRef.update({
-                game_attempts: 10,
-                snake_attempts: 5,
-                tower_attempts: 5,
+                game_attempts: FREE_GAME_ATTEMPTS,
+                snake_attempts: FREE_GAME_ATTEMPTS,
+                tower_attempts: FREE_GAME_ATTEMPTS,
+                jump_attempts: FREE_GAME_ATTEMPTS,
                 last_game_date: todayStr
             });
         }
@@ -191,9 +196,10 @@ export default async function handler(req, res) {
             role: userRole, 
             balance: parseFloat(user.balance) || 0.0000,
             game_points: parseInt(user.game_points) || 0,
-            game_attempts: parseInt(gameAttempts) || 10,
-            snake_attempts: parseInt(snakeAttempts) || 5,
-            tower_attempts: parseInt(towerAttempts) || 5,
+            game_attempts: parseInt(gameAttempts) || 0,
+            snake_attempts: parseInt(snakeAttempts) || 0,
+            tower_attempts: parseInt(towerAttempts) || 0,
+            jump_attempts: parseInt(jumpAttempts) || 0,
             tasks_completed_count: tasksCompletedCount,
             task_bonus_claims: taskBonusClaims,
             task_bonus_available: taskBonusAvailable,
