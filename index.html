@@ -480,7 +480,7 @@
                 <div style="font-size: 40px; margin-bottom: 5px;">🪙</div>
                 <h3 id="txt-game-title" style="font-size: 18px; color: var(--neon-green);">Flappy WoodGrow Coin</h3>
                 <p style="color: #a1a1aa; font-size: 13px; margin-bottom: 15px;" id="txt-game-desc">Керуйте монетою-паростком, оминайте дерев'яні колони, збирайте бали WGC та отримуйте реальні USDT!</p>
-                <div style="font-size: 12px; color: var(--neon-green); margin-bottom: 12px; font-weight: bold;">Доступно спроб: <span id="game-attempts-left">10</span> / 10</div>
+                <div style="font-size: 12px; color: var(--neon-green); margin-bottom: 12px; font-weight: bold;">Доступно спроб: <span id="game-attempts-left">1</span> / 1</div>
                 <button class="btn" style="background: var(--gold-gradient); color: #000;" onclick="openFlappyGame()" id="btn-play-game">🎮 Грати у Flappy</button>
             </div>
 
@@ -488,7 +488,7 @@
                 <div style="font-size: 40px; margin-bottom: 5px;">🐍</div>
                 <h3 id="txt-snake-title" style="font-size: 18px; color: var(--neon-aqua);">WoodGrow Snake</h3>
                 <p style="color: #a1a1aa; font-size: 13px; margin-bottom: 15px;" id="txt-snake-desc">Класична змійка у сучасному стилі! Збирайте смаколики, зростайте та заробляйте WGC бали.</p>
-                <div style="font-size: 12px; color: var(--neon-aqua); margin-bottom: 12px; font-weight: bold;">Доступно спроб: <span id="snake-attempts-left">5</span> / 5</div>
+                <div style="font-size: 12px; color: var(--neon-aqua); margin-bottom: 12px; font-weight: bold;">Доступно спроб: <span id="snake-attempts-left">1</span> / 1</div>
                 <button class="btn" style="background: linear-gradient(135deg, #00f5d4 0%, #00bbf9 100%); color: #000;" onclick="openSnakeGame()" id="btn-play-snake">🎮 Грати у Змійку</button>
             </div>
 
@@ -496,7 +496,7 @@
                 <div style="font-size: 40px; margin-bottom: 5px;">🏗️</div>
                 <h3 id="txt-tower-title" style="font-size: 18px; color: var(--gold-color);">WoodGrow Tower Stack</h3>
                 <p style="color: #a1a1aa; font-size: 13px; margin-bottom: 15px;" id="txt-tower-desc">Будуйте найвищу вежу на точність! Зупиняйте блоки рівно один над одним, зрізайте зайве та встановлюйте рекорди.</p>
-                <div style="font-size: 12px; color: var(--gold-color); margin-bottom: 12px; font-weight: bold;">Доступно спроб: <span id="tower-attempts-left">5</span> / 5</div>
+                <div style="font-size: 12px; color: var(--gold-color); margin-bottom: 12px; font-weight: bold;">Доступно спроб: <span id="tower-attempts-left">1</span> / 1</div>
                 <button class="btn" style="background: var(--gold-gradient); color: #000;" onclick="openTowerGame()" id="btn-play-tower">🎮 Грати у Вежу</button>
             </div>
 
@@ -504,7 +504,7 @@
                 <div style="font-size: 40px; margin-bottom: 5px;">🚀</div>
                 <h3 id="txt-jump-title" style="font-size: 18px; color: var(--neon-green);">WoodGrow Jump</h3>
                 <p style="color: #a1a1aa; font-size: 13px; margin-bottom: 15px;" id="txt-jump-desc">Вертикальний платформер на реакцію! Стрибайте вгору по платформах, збирайте бали WGC та не падайте вниз.</p>
-                <div style="font-size: 12px; color: var(--neon-green); margin-bottom: 12px; font-weight: bold;">Доступно спроб: <span id="jump-attempts-left">5</span> / 5</div>
+                <div style="font-size: 12px; color: var(--neon-green); margin-bottom: 12px; font-weight: bold;">Доступно спроб: <span id="jump-attempts-left">1</span> / 1</div>
                 <button class="btn" style="background: var(--gold-gradient); color: #000;" onclick="openJumpGame()" id="btn-play-jump">🎮 Грати у Jump</button>
             </div>
         </div>
@@ -795,8 +795,8 @@
         }
 
         const MAX_VIEWS = 9;
-        const COOLDOWN_MS = 30 * 1000; // 30 секунд між переглядами
-        const DIRECT_LINK_WAIT_SEC = 15; // 15 секунд таймер очікування після відкриття посилання
+        const COOLDOWN_MS = 30 * 1000;
+        const DIRECT_LINK_WAIT_SEC = 15;
         const TASKS_BONUS_STEP = 50;
         const TASKS_BONUS_REWARD = 0.001;
         const services = ['service1', 'service2', 'support'];
@@ -834,10 +834,10 @@
         let taskBonusClaims = 0;
         let taskBonusAvailable = false;
 
-        let gameAttemptsLeft = 10;
-        let snakeAttemptsLeft = 5;
-        let towerAttemptsLeft = 5;
-        let jumpAttemptsLeft = 5;
+        let gameAttemptsLeft = 1;
+        let snakeAttemptsLeft = 1;
+        let towerAttemptsLeft = 1;
+        let jumpAttemptsLeft = 1;
 
         const comboItemDetails = {
             seed: { img: 'images/seed.png' },
@@ -1714,7 +1714,6 @@
                 return;
             }
 
-            // Rewarded interstitial
             show_11189906().then(() => {
                 rewardUserServer('service2');
             }).catch(() => {
