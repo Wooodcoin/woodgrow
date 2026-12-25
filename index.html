@@ -10,6 +10,21 @@
     <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <script src="https://libtl.com/sdk.js" data-zone="11189906" data-sdk="show_11189906"></script>
 
+    <!-- Feature flag для GigaPub Service 3 (ID 9965) -->
+    <script>
+        window.WG_FLAGS = {
+            enableGigaPubService3: false, // Увімкни true після перевірки бекенду та CSP
+            gigapubProjectId: "9965"
+        };
+
+        if (window.WG_FLAGS.enableGigaPubService3) {
+            const gigaScript = document.createElement('script');
+            gigaScript.src = `https://ad.gigapub.tech/script?id=${encodeURIComponent(window.WG_FLAGS.gigapubProjectId)}`;
+            gigaScript.async = true;
+            document.head.appendChild(gigaScript);
+        }
+    </script>
+
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
     <script>
@@ -457,6 +472,16 @@
                 <button class="btn" id="btn-service2" onclick="handleBtnClick('service2', watchService2RewardedAd)">Service 2 (+0.0001)</button>
             </div>
 
+            <!-- Service 3 (GigaPub, фіксована нагорода 0.0001, за feature flag) -->
+            <div id="service3-wrapper" style="margin-bottom: 15px; display: none;">
+                <div class="service-meta">
+                    <span id="txt-srv3-title">Service 3 (GigaPub)</span>
+                    <span id="timer-service3" class="cooldown-timer">⏳ <span class="sec">30</span>s</span>
+                    <span id="limit-service3" class="limit-indicator">0 / 9</span>
+                </div>
+                <button class="btn" id="btn-service3" onclick="handleBtnClick('service3', watchGigaPubService3)">Service 3 (+0.0001)</button>
+            </div>
+
             <!-- Адмін-панель -->
             <div class="admin-box" id="admin-panel" style="margin-top: 25px;">
                 <div class="admin-title">📣 Панель Администратора</div>
@@ -511,7 +536,6 @@
 
         <!-- Вкладка: Завдання -->
         <div id="tab-missions" class="tab-content">
-            <!-- Кабінет рекламодавця -->
             <div class="card" style="border: 2px solid var(--neon-aqua); background: rgba(0, 245, 212, 0.05); padding: 12px 15px; margin-bottom: 12px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
                     <div style="text-align: left;">
@@ -522,7 +546,6 @@
                 </div>
             </div>
 
-            <!-- Бонусна кнопка за кожні 50 виконаних завдань (одразу під Кабінетом рекламодавця) -->
             <div class="card" id="task-milestone-bonus-card" style="border: 2px solid var(--neon-green); background: rgba(13, 242, 93, 0.06); padding: 12px 15px; margin-bottom: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
                     <h3 style="color: var(--neon-green); font-size: 14px; margin: 0; text-align: left;" id="txt-task-bonus-title">🎁 Бонус за 50 завдань (+0.001 USDT)</h3>
@@ -536,7 +559,6 @@
                 </button>
             </div>
 
-            <!-- Меню вибору категорій завдань -->
             <div class="card" style="padding: 12px 15px; margin-bottom: 12px;">
                 <h3 id="txt-new-missions-title" style="font-size: 14px; margin-bottom: 10px;">🎯 Види завдань</h3>
                 
@@ -563,7 +585,6 @@
                 </div>
             </div>
 
-            <!-- Список завдань -->
             <div class="card" style="padding: 15px;">
                 <h3 id="tasks-header-title" style="font-size: 14px; margin-bottom: 8px;">📋 Доступні завдання (Сторіс)</h3>
                 <div id="tasks-container" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
@@ -799,22 +820,16 @@
         const DIRECT_LINK_WAIT_SEC = 15;
         const TASKS_BONUS_STEP = 50;
         const TASKS_BONUS_REWARD = 0.001;
-        const services = ['service1', 'service2', 'support'];
+        const services = ['service1', 'service2', 'service3', 'support'];
+        const COOLDOWN_SERVICES = ['service1', 'service2', 'service3'];
 
         const PROGRESSIVE_REWARDS = [
-            0.0001,
-            0.0001,
-            0.0002,
-            0.0002,
-            0.0003,
-            0.0003,
-            0.0004,
-            0.0004,
-            0.0005
+            0.0001, 0.0001, 0.0002, 0.0002, 0.0003, 0.0003, 0.0004, 0.0004, 0.0005
         ];
 
         function getRewardForService(serviceKey, currentViewCount) {
             if (serviceKey === 'support') return 0.0000;
+            if (serviceKey === 'service3') return 0.0001; // Фіксована винагорода без прогресії
             const idx = Math.max(0, Math.min(PROGRESSIVE_REWARDS.length - 1, parseInt(currentViewCount) || 0));
             return PROGRESSIVE_REWARDS[idx];
         }
@@ -839,6 +854,8 @@
         let towerAttemptsLeft = 1;
         let jumpAttemptsLeft = 1;
 
+        let gigaService3InFlight = false;
+
         const comboItemDetails = {
             seed: { img: 'images/seed.png' },
             branch: { img: 'images/branch.png' },
@@ -849,12 +866,7 @@
         };
 
         const comboUkNames = {
-            seed: "зерно",
-            branch: "гілка",
-            bush: "кущ",
-            tree: "дерево",
-            drop: "крапля",
-            spot: "дошка"
+            seed: "зерно", branch: "гілка", bush: "кущ", tree: "дерево", drop: "крапля", spot: "дошка"
         };
 
         const translations = {
@@ -1196,11 +1208,9 @@
             const currentInCycle = Math.min(tasksCompletedCount, nextMilestone);
             const isAvailable = taskBonusAvailable || (Math.floor(tasksCompletedCount / TASKS_BONUS_STEP) > taskBonusClaims);
 
-            if (progEl) {
-                progEl.innerText = `${currentInCycle} / ${nextMilestone}`;
-            }
-
+            if (progEl) progEl.innerText = `${currentInCycle} / ${nextMilestone}`;
             if (!btnEl) return;
+
             if (isAvailable) {
                 btnEl.disabled = false;
                 btnEl.innerText = t.task_bonus_claim_btn;
@@ -1241,12 +1251,8 @@
                         balance = parseFloat(data.newBalance) || (balance + TASKS_BONUS_REWARD);
                         document.getElementById('user-balance').innerText = balance.toFixed(4);
 
-                        if (data.tasks_completed_count !== undefined) {
-                            tasksCompletedCount = parseInt(data.tasks_completed_count) || 0;
-                        }
-                        if (data.task_bonus_claims !== undefined) {
-                            taskBonusClaims = parseInt(data.task_bonus_claims) || 0;
-                        }
+                        if (data.tasks_completed_count !== undefined) tasksCompletedCount = parseInt(data.tasks_completed_count) || 0;
+                        if (data.task_bonus_claims !== undefined) taskBonusClaims = parseInt(data.task_bonus_claims) || 0;
                         taskBonusAvailable = Boolean(data.task_bonus_available);
 
                         updateTaskBonusUI();
@@ -1270,9 +1276,7 @@
             const t = translations[currentLang];
             document.getElementById('txt-balance-title').innerText = t.balance_title;
             document.getElementById('txt-choose-platform').innerText = t.choose_platform;
-            if (document.getElementById('txt-progressive-hint')) {
-                document.getElementById('txt-progressive-hint').innerText = t.progressive_hint;
-            }
+            if (document.getElementById('txt-progressive-hint')) document.getElementById('txt-progressive-hint').innerText = t.progressive_hint;
             document.getElementById('txt-streak-title').innerText = t.streak_title;
             document.getElementById('txt-combo-title').innerText = t.combo_title;
             document.getElementById('txt-combo-desc').innerText = t.combo_desc;
@@ -1336,14 +1340,10 @@
             document.getElementById('nav-btn-missions').innerHTML = `<span class="nav-icon">🎯</span>${t.nav_missions.replace('🎯','')}`;
             document.getElementById('nav-btn-profile').innerHTML = `<span class="nav-icon">🖥️</span>${t.nav_profile.replace('🖥️','')}`;
 
-            if (document.getElementById('txt-new-missions-title')) {
-                document.getElementById('txt-new-missions-title').innerText = t.mission_title;
-            }
+            if (document.getElementById('txt-new-missions-title')) document.getElementById('txt-new-missions-title').innerText = t.mission_title;
 
             const btnSupport = document.getElementById('btn-support');
-            if (btnSupport && !btnSupport.classList.contains('ready-claim') && !btnSupport.disabled) {
-                btnSupport.innerText = t.btn_support;
-            }
+            if (btnSupport && !btnSupport.classList.contains('ready-claim') && !btnSupport.disabled) btnSupport.innerText = t.btn_support;
 
             document.getElementById('user-balance').innerText = balance.toFixed(4);
             document.getElementById('user-game-points').innerText = gamePoints;
@@ -1356,9 +1356,7 @@
             updateStreakUI();
             updateComboUI();
 
-            if (document.getElementById('tab-missions').classList.contains('active')) {
-                loadCustomerTasks();
-            }
+            if (document.getElementById('tab-missions').classList.contains('active')) loadCustomerTasks();
         }
 
         document.getElementById('user-id').innerText = userId;
@@ -1387,6 +1385,7 @@
         let viewCounts = {
             service1: parseInt(localStorage.getItem('wg_views_service1')) || 0,
             service2: parseInt(localStorage.getItem('wg_views_service2')) || 0,
+            service3: parseInt(localStorage.getItem('wg_views_service3')) || 0,
             support: parseInt(localStorage.getItem('wg_views_support')) || 0
         };
 
@@ -1395,7 +1394,7 @@
         if (todayStr !== lastSavedDay) {
             services.forEach(srv => localStorage.setItem(`wg_views_${srv}`, '0'));
             localStorage.setItem('wg_last_active_day', todayStr);
-            viewCounts = { service1: 0, service2: 0, support: 0 };
+            viewCounts = { service1: 0, service2: 0, service3: 0, support: 0 };
         }
 
         let isClickBlocked = false;
@@ -1414,7 +1413,7 @@
                 firebase.analytics().logEvent('click_ad_service', { service: serviceKey });
             }
 
-            if (serviceKey === 'service1' || serviceKey === 'service2') {
+            if (COOLDOWN_SERVICES.includes(serviceKey)) {
                 localStorage.setItem(`wg_cooldown_${serviceKey}`, (Date.now() + COOLDOWN_MS).toString());
                 checkSingleCooldown(serviceKey);
             }
@@ -1532,15 +1531,10 @@
             btnReferrals.style.border = '1.5px solid rgba(212,175,55,0.4)';
             btnSubscriptions.style.border = '1.5px solid rgba(212,175,55,0.4)';
 
-            if (category === 'story') {
-                btnStory.style.border = '1.5px solid var(--neon-aqua)';
-            } else if (category === 'reactions') {
-                btnReactions.style.border = '1.5px solid var(--neon-green)';
-            } else if (category === 'referrals') {
-                btnReferrals.style.border = '1.5px solid var(--neon-aqua)';
-            } else if (category === 'subscriptions') {
-                btnSubscriptions.style.border = '1.5px solid var(--gold-color)';
-            }
+            if (category === 'story') btnStory.style.border = '1.5px solid var(--neon-aqua)';
+            else if (category === 'reactions') btnReactions.style.border = '1.5px solid var(--neon-green)';
+            else if (category === 'referrals') btnReferrals.style.border = '1.5px solid var(--neon-aqua)';
+            else if (category === 'subscriptions') btnSubscriptions.style.border = '1.5px solid var(--gold-color)';
             loadCustomerTasks();
         }
 
@@ -1556,13 +1550,10 @@
             if (!btn) return;
 
             if (!btn.classList.contains('ready-claim') && !btn.disabled) {
-                if (serviceKey === 'service1') {
-                    btn.innerText = `Service 1 (+${nextReward.toFixed(4)})`;
-                } else if (serviceKey === 'service2') {
-                    btn.innerText = `Service 2 (+${nextReward.toFixed(4)})`;
-                } else if (serviceKey === 'support') {
-                    btn.innerText = translations[currentLang].btn_support;
-                }
+                if (serviceKey === 'service1') btn.innerText = `Service 1 (+${nextReward.toFixed(4)})`;
+                else if (serviceKey === 'service2') btn.innerText = `Service 2 (+${nextReward.toFixed(4)})`;
+                else if (serviceKey === 'service3') btn.innerText = `Service 3 (+${nextReward.toFixed(4)})`;
+                else if (serviceKey === 'support') btn.innerText = translations[currentLang].btn_support;
             }
 
             if (serviceKey !== 'support' && currentViews >= MAX_VIEWS) {
@@ -1583,9 +1574,7 @@
             for (let i = 1; i <= 7; i++) {
                 const btn = document.getElementById(`streak-day-${i}`);
                 if (!btn) continue;
-                
                 btn.className = "streak-day-btn";
-
                 if (streakClaimedToday) {
                     if (i <= streakDay) btn.classList.add('claimed');
                     else btn.classList.add('locked');
@@ -1628,11 +1617,8 @@
             items.forEach(key => {
                 const cardEl = document.getElementById(`card-${key}`);
                 if (!cardEl) return;
-                if (selectedComboSlots.includes(key) || comboTriedToday) {
-                    cardEl.classList.add('selected-item');
-                } else {
-                    cardEl.classList.remove('selected-item');
-                }
+                if (selectedComboSlots.includes(key) || comboTriedToday) cardEl.classList.add('selected-item');
+                else cardEl.classList.remove('selected-item');
             });
 
             const checkBtn = document.getElementById('btn-check-combo');
@@ -1689,27 +1675,27 @@
 
         const AdVideoController = window.Adsgram ? window.Adsgram.init({ blockId: "35910" }) : null;
 
+        function clearServiceCooldownUI(serviceKey) {
+            localStorage.removeItem(`wg_cooldown_${serviceKey}`);
+            const timerBox = document.getElementById(`timer-${serviceKey}`);
+            if (timerBox) timerBox.style.display = 'none';
+            const btn = document.getElementById(`btn-${serviceKey}`);
+            if (btn && (serviceKey === 'support' || viewCounts[serviceKey] < MAX_VIEWS)) btn.disabled = false;
+        }
+
         function watchAdsgramVideo() {
             if (!AdVideoController) return;
             AdVideoController.show().then(() => {
                 rewardUserServer('service1');
             }).catch(() => {
-                localStorage.removeItem('wg_cooldown_service1');
-                const timerBox = document.getElementById('timer-service1');
-                if (timerBox) timerBox.style.display = 'none';
-                const btn = document.getElementById('btn-service1');
-                if (btn && viewCounts['service1'] < MAX_VIEWS) btn.disabled = false;
+                clearServiceCooldownUI('service1');
                 alert(translations[currentLang].ads_error);
             });
         }
 
         function watchService2RewardedAd() {
             if (typeof window.show_11189906 !== 'function') {
-                localStorage.removeItem('wg_cooldown_service2');
-                const timerBox = document.getElementById('timer-service2');
-                if (timerBox) timerBox.style.display = 'none';
-                const btn = document.getElementById('btn-service2');
-                if (btn && viewCounts['service2'] < MAX_VIEWS) btn.disabled = false;
+                clearServiceCooldownUI('service2');
                 alert("❌ SDK реклами (show_11189906) не завантажено.");
                 return;
             }
@@ -1717,13 +1703,31 @@
             show_11189906().then(() => {
                 rewardUserServer('service2');
             }).catch(() => {
-                localStorage.removeItem('wg_cooldown_service2');
-                const timerBox = document.getElementById('timer-service2');
-                if (timerBox) timerBox.style.display = 'none';
-                const btn = document.getElementById('btn-service2');
-                if (btn && viewCounts['service2'] < MAX_VIEWS) btn.disabled = false;
+                clearServiceCooldownUI('service2');
                 alert(translations[currentLang].ads_error);
             });
+        }
+
+        function watchGigaPubService3() {
+            if (gigaService3InFlight) return;
+            if (typeof window.showGiga !== 'function') { //
+                clearServiceCooldownUI('service3');
+                alert("❌ SDK GigaPub (showGiga) не завантажено.");
+                return;
+            }
+
+            gigaService3InFlight = true;
+            window.showGiga({ showTag: 'service3_woodgrow' }) //
+                .then(() => {
+                    rewardUserServer('service3');
+                })
+                .catch(() => {
+                    clearServiceCooldownUI('service3');
+                    alert(translations[currentLang].ads_error);
+                })
+                .finally(() => {
+                    gigaService3InFlight = false;
+                });
         }
 
         function handleStreakClick(dayNum) {
@@ -1802,27 +1806,29 @@
                     if (data.viewCounts && data.viewCounts[serviceKey] !== undefined) {
                         viewCounts[serviceKey] = data.viewCounts[serviceKey];
                     } else {
-                        viewCounts[serviceKey] += 1;
+                        viewCounts[serviceKey] = (viewCounts[serviceKey] || 0) + 1;
                     }
                     localStorage.setItem(`wg_views_${serviceKey}`, viewCounts[serviceKey].toString());
                     updateLimitUI(serviceKey);
 
                     if (serviceKey === 'support') alert(translations[currentLang].support_thanks);
-                    if (serviceKey !== 'service1' && serviceKey !== 'service2' && viewCounts[serviceKey] < MAX_VIEWS) {
+                    if (!COOLDOWN_SERVICES.includes(serviceKey) && viewCounts[serviceKey] < MAX_VIEWS) {
                         localStorage.setItem(`wg_cooldown_${serviceKey}`, (Date.now() + COOLDOWN_MS).toString());
                         checkSingleCooldown(serviceKey);
                     }
                     updateRefCounter();
                 } else {
-                    if (serviceKey === 'service1' || serviceKey === 'service2') {
-                        localStorage.removeItem(`wg_cooldown_${serviceKey}`);
-                        const timerBox = document.getElementById(`timer-${serviceKey}`);
-                        if (timerBox) timerBox.style.display = 'none';
+                    if (COOLDOWN_SERVICES.includes(serviceKey)) {
+                        clearServiceCooldownUI(serviceKey);
                         updateLimitUI(serviceKey);
                     }
                     alert("Security Error: " + (data.error || "Rejected"));
                 }
             } catch (err) {
+                if (COOLDOWN_SERVICES.includes(serviceKey)) {
+                    clearServiceCooldownUI(serviceKey);
+                    updateLimitUI(serviceKey);
+                }
                 alert(translations[currentLang].db_error);
             }
         }
@@ -1910,7 +1916,6 @@
             const statusText = document.getElementById('tasks-loading-status');
             const headerTitle = document.getElementById('tasks-header-title');
             const t = translations[currentLang];
-            
             if (!container) return;
             
             try {
@@ -1942,87 +1947,22 @@
 
                     filteredTasks.forEach(task => {
                         const tType = task.type || 'reaction';
+                        const taskBtn = document.createElement('button');
+                        taskBtn.className = 'btn';
+                        taskBtn.style.marginTop = '0';
+                        taskBtn.style.padding = '12px 14px';
+                        taskBtn.style.fontSize = '13px';
 
-                        if (tType === 'story_view') {
-                            const taskBtn = document.createElement('button');
-                            taskBtn.className = 'btn';
-                            taskBtn.style.marginTop = '0';
-                            taskBtn.style.padding = '12px 14px';
-                            taskBtn.style.fontSize = '13px';
-                            let isTimerStarted = false;
-                            let isTimerFinished = false;
-                            let countdown = 15;
-                            let timerInterval = null;
-
-                            taskBtn.style.background = 'var(--gold-gradient)';
-                            taskBtn.innerText = `${t.task_story_btn} (+${task.reward} USDT)`;
-                            
-                            taskBtn.onclick = async () => {
-                                const initDataStr = window.Telegram?.WebApp?.initData || "";
-                                if (!isTimerStarted && !isTimerFinished) {
-                                    isTimerStarted = true;
-                                    tg.openTelegramLink(task.link);
-
-                                    taskBtn.disabled = true;
-                                    taskBtn.style.background = '#27272a';
-                                    taskBtn.style.color = '#71717a';
-                                    taskBtn.innerText = `${t.task_waiting_btn} ${countdown}s`;
-
-                                    timerInterval = setInterval(() => {
-                                        countdown--;
-                                        if (countdown > 0) {
-                                            taskBtn.innerText = `${t.task_waiting_btn} ${countdown}s`;
-                                        } else {
-                                            clearInterval(timerInterval);
-                                            isTimerFinished = true;
-                                            taskBtn.disabled = false;
-                                            taskBtn.style.background = 'linear-gradient(135deg, #0df25d 0%, #00bbf9 100%)';
-                                            taskBtn.style.color = '#000000';
-                                            taskBtn.innerText = t.task_claim_btn;
-                                        }
-                                    }, 1000);
-                                    return;
-                                }
-
-                                if (isTimerFinished) {
-                                    taskBtn.disabled = true;
-                                    taskBtn.innerText = t.checking || "Зарахування...";
-
-                                    try {
-                                        const claimRes = await fetch('/api/claim-task', {
-                                            method: 'POST',
-                                            headers: { 'Content-Type': 'application/json' },
-                                            body: JSON.stringify({ userId: userId, taskId: task.id, initData: initDataStr })
-                                        });
-                                        const claimData = await claimRes.json();
-                                        if (claimRes.ok && claimData.success) {
-                                            balance = claimData.newBalance;
-                                            document.getElementById('user-balance').innerText = balance.toFixed(4);
-                                            if (claimData.tasks_completed_count !== undefined) {
-                                                tasksCompletedCount = parseInt(claimData.tasks_completed_count) || (tasksCompletedCount + 1);
-                                            } else {
-                                                tasksCompletedCount += 1;
-                                            }
-                                            updateTaskBonusUI();
-                                            alert(`🎉 Успішно! Нараховано +${task.reward} USDT`);
-                                            taskBtn.remove();
-                                            if (container.children.length === 0) {
-                                                container.innerHTML = `<p style="color: #a1a1aa; font-size: 13px;">${t.task_no_active}</p>`;
-                                            }
-                                        } else {
-                                            alert(`Error: ${claimData.error || 'Verification failed'}`);
-                                            taskBtn.disabled = false;
-                                            taskBtn.innerText = t.task_claim_btn;
-                                        }
-                                    } catch (err) {
-                                        alert('Server error while claiming reward.');
-                                        taskBtn.disabled = false;
-                                        taskBtn.innerText = t.task_claim_btn;
-                                    }
-                                }
+                        if (tType === 'referral') {
+                            taskBtn.style.background = 'linear-gradient(135deg, #00f5d4 0%, #00bbf9 100%)';
+                            taskBtn.style.color = '#000';
+                            taskBtn.innerText = `${t.task_referral_btn} (+${task.reward} USDT)`;
+                            taskBtn.onclick = () => {
+                                activeReferralTaskId = task.id;
+                                tg.openTelegramLink(task.link);
+                                setTimeout(() => { document.getElementById('screenshot-modal').classList.add('active'); }, 1500);
                             };
                             container.appendChild(taskBtn);
-
                         } else if (tType === 'telegram_subscription' || tType === 'sub' || tType === 'channel') {
                             const wrapper = document.createElement('div');
                             wrapper.style.display = 'flex';
@@ -2050,12 +1990,10 @@
                             verifyBtn.style.background = 'linear-gradient(135deg, #0df25d 0%, #00bbf9 100%)';
                             verifyBtn.style.color = '#000';
                             verifyBtn.innerText = t.task_verify_sub_btn || "✅ Перевірити";
-
                             verifyBtn.onclick = async () => {
                                 verifyBtn.disabled = true;
                                 verifyBtn.innerText = t.checking || "⏳ Перевірка...";
                                 const initDataStr = window.Telegram?.WebApp?.initData || "";
-
                                 try {
                                     const claimRes = await fetch('/api/claim-task', {
                                         method: 'POST',
@@ -2066,17 +2004,11 @@
                                     if (claimRes.ok && claimData.success) {
                                         balance = claimData.newBalance;
                                         document.getElementById('user-balance').innerText = balance.toFixed(4);
-                                        if (claimData.tasks_completed_count !== undefined) {
-                                            tasksCompletedCount = parseInt(claimData.tasks_completed_count) || (tasksCompletedCount + 1);
-                                        } else {
-                                            tasksCompletedCount += 1;
-                                        }
+                                        tasksCompletedCount = claimData.tasks_completed_count !== undefined ? (parseInt(claimData.tasks_completed_count) || 0) : (tasksCompletedCount + 1);
                                         updateTaskBonusUI();
                                         alert(`🎉 Успішно! Нараховано +${task.reward} USDT`);
                                         wrapper.remove();
-                                        if (container.children.length === 0) {
-                                            container.innerHTML = `<p style="color: #a1a1aa; font-size: 13px;">${t.task_no_active}</p>`;
-                                        }
+                                        if (container.children.length === 0) container.innerHTML = `<p style="color: #a1a1aa; font-size: 13px;">${t.task_no_active}</p>`;
                                     } else {
                                         alert(claimData.error || 'Помилка перевірки підписки');
                                         verifyBtn.disabled = false;
@@ -2092,71 +2024,36 @@
                             wrapper.appendChild(subBtn);
                             wrapper.appendChild(verifyBtn);
                             container.appendChild(wrapper);
-
-                        } else if (tType === 'referral') {
-                            const taskBtn = document.createElement('button');
-                            taskBtn.className = 'btn';
-                            taskBtn.style.marginTop = '0';
-                            taskBtn.style.padding = '12px 14px';
-                            taskBtn.style.fontSize = '13px';
-                            taskBtn.style.background = 'linear-gradient(135deg, #00f5d4 0%, #00bbf9 100%)';
-                            taskBtn.style.color = '#000';
-                            taskBtn.innerText = `${t.task_referral_btn} (+${task.reward} USDT)`;
-                            
-                            taskBtn.onclick = () => {
-                                activeReferralTaskId = task.id;
-                                tg.openTelegramLink(task.link);
-                                setTimeout(() => {
-                                    document.getElementById('screenshot-modal').classList.add('active');
-                                }, 1500);
-                            };
-                            container.appendChild(taskBtn);
-
                         } else {
-                            const taskBtn = document.createElement('button');
-                            taskBtn.className = 'btn';
-                            taskBtn.style.marginTop = '0';
-                            taskBtn.style.padding = '12px 14px';
-                            taskBtn.style.fontSize = '13px';
-                            let isTimerStarted = false;
-                            let isTimerFinished = false;
-                            let countdown = 20;
-                            let timerInterval = null;
-
+                            let isTimerStarted = false, isTimerFinished = false, countdown = tType === 'story_view' ? 15 : 20, timerInterval = null;
                             taskBtn.style.background = 'var(--gold-gradient)';
-                            taskBtn.innerText = `${t.task_reaction_btn} (+${task.reward} USDT)`;
-                            
+                            taskBtn.innerText = `${tType === 'story_view' ? t.task_story_btn : t.task_reaction_btn} (+${task.reward} USDT)`;
                             taskBtn.onclick = async () => {
                                 const initDataStr = window.Telegram?.WebApp?.initData || "";
                                 if (!isTimerStarted && !isTimerFinished) {
                                     isTimerStarted = true;
                                     tg.openTelegramLink(task.link);
-
                                     taskBtn.disabled = true;
                                     taskBtn.style.background = '#27272a';
                                     taskBtn.style.color = '#71717a';
                                     taskBtn.innerText = `${t.task_waiting_btn} ${countdown}s`;
-
                                     timerInterval = setInterval(() => {
                                         countdown--;
-                                        if (countdown > 0) {
-                                            taskBtn.innerText = `${t.task_waiting_btn} ${countdown}s`;
-                                        } else {
+                                        if (countdown > 0) taskBtn.innerText = `${t.task_waiting_btn} ${countdown}s`;
+                                        else {
                                             clearInterval(timerInterval);
                                             isTimerFinished = true;
                                             taskBtn.disabled = false;
-                                            taskBtn.style.background = 'linear-gradient(135deg, #4caf50 0%, #388e3c 100%)';
-                                            taskBtn.style.color = '#ffffff';
+                                            taskBtn.style.background = 'linear-gradient(135deg, #0df25d 0%, #00bbf9 100%)';
+                                            taskBtn.style.color = '#000000';
                                             taskBtn.innerText = t.task_claim_btn;
                                         }
                                     }, 1000);
                                     return;
                                 }
-
                                 if (isTimerFinished) {
                                     taskBtn.disabled = true;
-                                    taskBtn.innerText = "Зарахування...";
-
+                                    taskBtn.innerText = t.checking || "Зарахування...";
                                     try {
                                         const claimRes = await fetch('/api/claim-task', {
                                             method: 'POST',
@@ -2164,20 +2061,14 @@
                                             body: JSON.stringify({ userId: userId, taskId: task.id, initData: initDataStr })
                                         });
                                         const claimData = await claimRes.json();
-                                        if (claimData.success) {
+                                        if (claimRes.ok && claimData.success) {
                                             balance = claimData.newBalance;
                                             document.getElementById('user-balance').innerText = balance.toFixed(4);
-                                            if (claimData.tasks_completed_count !== undefined) {
-                                                tasksCompletedCount = parseInt(claimData.tasks_completed_count) || (tasksCompletedCount + 1);
-                                            } else {
-                                                tasksCompletedCount += 1;
-                                            }
+                                            tasksCompletedCount = claimData.tasks_completed_count !== undefined ? (parseInt(claimData.tasks_completed_count) || 0) : (tasksCompletedCount + 1);
                                             updateTaskBonusUI();
-                                            alert('🎉 USDT credited successfully!');
+                                            alert(`🎉 Успішно! Нараховано +${task.reward} USDT`);
                                             taskBtn.remove();
-                                            if (container.children.length === 0) {
-                                                container.innerHTML = `<p style="color: #a1a1aa; font-size: 13px;">${t.task_no_active}</p>`;
-                                            }
+                                            if (container.children.length === 0) container.innerHTML = `<p style="color: #a1a1aa; font-size: 13px;">${t.task_no_active}</p>`;
                                         } else {
                                             alert(`Error: ${claimData.error || 'Verification failed'}`);
                                             taskBtn.disabled = false;
@@ -2203,51 +2094,28 @@
 
         async function submitReferralTaskProofFile() {
             const fileInput = document.getElementById('screenshot-file-input');
-            if (!fileInput.files || fileInput.files.length === 0) {
-                alert("❌ Будь ласка, оберіть скріншот із галереї!");
-                return;
-            }
+            if (!fileInput.files || fileInput.files.length === 0) { alert("❌ Будь ласка, оберіть скріншот із галереї!"); return; }
+            if (!activeReferralTaskId) { alert("❌ Помилка: завдання не вибрано."); closeScreenshotModal(); return; }
 
-            if (!activeReferralTaskId) {
-                alert("❌ Помилка: завдання не вибрано.");
-                closeScreenshotModal();
-                return;
-            }
-
-            const file = fileInput.files[0];
             const formData = new FormData();
             formData.append('userId', userId);
             formData.append('initData', window.Telegram.WebApp.initData || '');
             formData.append('taskId', activeReferralTaskId);
-            formData.append('screenshot', file);
+            formData.append('screenshot', fileInput.files[0]);
 
             try {
                 alert("⏳ Завантаження скріншота...");
-
-                const response = await fetch('/api/get-tasks', {
-                    method: 'POST',
-                    body: formData
-                });
-
+                const response = await fetch('/api/get-tasks', { method: 'POST', body: formData });
                 const data = await response.json();
-
                 if (response.ok && data.success) {
-                    if (data.tasks_completed_count !== undefined) {
-                        tasksCompletedCount = parseInt(data.tasks_completed_count) || (tasksCompletedCount + 1);
-                    } else {
-                        tasksCompletedCount += 1;
-                    }
+                    tasksCompletedCount = data.tasks_completed_count !== undefined ? (parseInt(data.tasks_completed_count) || 0) : (tasksCompletedCount + 1);
                     updateTaskBonusUI();
                     alert("🎉 Звіт успішно відправлено на перевірку!");
                     fileInput.value = "";
                     closeScreenshotModal();
                     loadCustomerTasks();
-                } else {
-                    alert("❌ Помилка: " + (data.error || "Не вдалося надіслати звіт"));
-                }
-            } catch (err) {
-                alert("Помилка зв'язку з сервером.");
-            }
+                } else { alert("❌ Помилка: " + (data.error || "Не вдалося надіслати звіт")); }
+            } catch (err) { alert("Помилка зв'язку з сервером."); }
         }
 
         async function sendAdminBroadcast() {
@@ -2259,7 +2127,6 @@
 
             btnElement.disabled = true;
             btnElement.innerText = "⏳ Обробка...";
-
             try {
                 const response = await fetch('/api/create-broadcast', {
                     method: 'POST',
@@ -2267,10 +2134,8 @@
                     body: JSON.stringify({ userId: userId, messageText: text })
                 });
                 const data = await response.json();
-                if (response.ok && data.success) {
-                    alert("🎉 " + data.message);
-                    textElement.value = ""; 
-                } else { alert("❌ Помилка: " + (data.error || "Невідома помилка")); }
+                if (response.ok && data.success) { alert("🎉 " + data.message); textElement.value = ""; }
+                else { alert("❌ Помилка: " + (data.error || "Невідома помилка")); }
             } catch (err) { alert("❌ Сталася критична помилка запиту."); } 
             finally {
                 btnElement.disabled = false;
@@ -2281,7 +2146,6 @@
         async function exchangeGamePoints() {
             if (gamePoints < 10000) { alert("❌ Потрібно мінімум 10,000 WGC для обміну!"); return; }
             if (!confirm("Бажаєте обміняти свої бали WGC на USDT за курсом 10,000 WGC = 0.01 USDT?")) return;
-
             try {
                 const res = await fetch('/api/exchange-game-points', {
                     method: 'POST',
@@ -2290,8 +2154,7 @@
                 });
                 const data = await res.json();
                 if (res.ok && data.success) {
-                    balance = data.newBalance;
-                    gamePoints = data.newGamePoints;
+                    balance = data.newBalance; gamePoints = data.newGamePoints;
                     document.getElementById('user-balance').innerText = balance.toFixed(4);
                     document.getElementById('user-game-points').innerText = gamePoints;
                     alert(`🎉 Успішний обмін! На ваш баланс нараховано +${data.addedUsdt.toFixed(4)} USDT.`);
@@ -2310,10 +2173,8 @@
                     });
                     const data = await res.json();
                     if (res.ok && data.success) {
-                        gameAttemptsLeft = data.game_attempts;
-                        snakeAttemptsLeft = data.snake_attempts;
-                        towerAttemptsLeft = data.tower_attempts;
-                        jumpAttemptsLeft = data.jump_attempts;
+                        gameAttemptsLeft = data.game_attempts; snakeAttemptsLeft = data.snake_attempts;
+                        towerAttemptsLeft = data.tower_attempts; jumpAttemptsLeft = data.jump_attempts;
                         document.getElementById('game-attempts-left').innerText = gameAttemptsLeft;
                         document.getElementById('snake-attempts-left').innerText = snakeAttemptsLeft;
                         document.getElementById('tower-attempts-left').innerText = towerAttemptsLeft;
@@ -2333,10 +2194,8 @@
                 });
                 const data = await res.json();
                 if (res.ok && data.success) {
-                    gameAttemptsLeft = data.game_attempts;
-                    snakeAttemptsLeft = data.snake_attempts;
-                    towerAttemptsLeft = data.tower_attempts;
-                    jumpAttemptsLeft = data.jump_attempts;
+                    gameAttemptsLeft = data.game_attempts; snakeAttemptsLeft = data.snake_attempts;
+                    towerAttemptsLeft = data.tower_attempts; jumpAttemptsLeft = data.jump_attempts;
                     document.getElementById('game-attempts-left').innerText = gameAttemptsLeft;
                     document.getElementById('snake-attempts-left').innerText = snakeAttemptsLeft;
                     document.getElementById('tower-attempts-left').innerText = towerAttemptsLeft;
@@ -2394,13 +2253,9 @@
         function drawInitialScreen() {
             flappyCtx.clearRect(0, 0, flappyCanvas.width, flappyCanvas.height);
             let bgGrad = flappyCtx.createRadialGradient(flappyCanvas.width/2, flappyCanvas.height/2, 20, flappyCanvas.width/2, flappyCanvas.height/2, 250);
-            bgGrad.addColorStop(0, "#163820");
-            bgGrad.addColorStop(1, "#07140a");
-            flappyCtx.fillStyle = bgGrad;
-            flappyCtx.fillRect(0, 0, flappyCanvas.width, flappyCanvas.height);
-            flappyCtx.fillStyle = "#0df25d";
-            flappyCtx.font = "bold 22px sans-serif";
-            flappyCtx.textAlign = "center";
+            bgGrad.addColorStop(0, "#163820"); bgGrad.addColorStop(1, "#07140a");
+            flappyCtx.fillStyle = bgGrad; flappyCtx.fillRect(0, 0, flappyCanvas.width, flappyCanvas.height);
+            flappyCtx.fillStyle = "#0df25d"; flappyCtx.font = "bold 22px sans-serif"; flappyCtx.textAlign = "center";
             flappyCtx.fillText("Flappy WoodGrow Coin", flappyCanvas.width / 2, flappyCanvas.height / 2 - 30);
         }
 
@@ -2409,8 +2264,7 @@
             if (!success) return;
             flappyStartTime = Date.now();
             document.getElementById('flappy-start-screen').style.display = 'none';
-            bird.y = flappyCanvas.height / 2;
-            bird.velocity = 0;
+            bird.y = flappyCanvas.height / 2; bird.velocity = 0;
             pipes = []; currentScore = 0; frameCount = 0; canRevive = true; gameRunning = true;
             flappyCanvas.onclick = () => { if (gameRunning) { bird.velocity = bird.lift; bird.rotation = -0.25; } };
             loopFlappy();
@@ -2420,13 +2274,10 @@
             if (!gameRunning) return;
             flappyCtx.clearRect(0, 0, flappyCanvas.width, flappyCanvas.height);
             let bgGrad = flappyCtx.createLinearGradient(0, 0, 0, flappyCanvas.height);
-            bgGrad.addColorStop(0, "#0e2914");
-            bgGrad.addColorStop(1, "#050f08");
-            flappyCtx.fillStyle = bgGrad;
-            flappyCtx.fillRect(0, 0, flappyCanvas.width, flappyCanvas.height);
+            bgGrad.addColorStop(0, "#0e2914"); bgGrad.addColorStop(1, "#050f08");
+            flappyCtx.fillStyle = bgGrad; flappyCtx.fillRect(0, 0, flappyCanvas.width, flappyCanvas.height);
 
-            bird.velocity += bird.gravity;
-            bird.y += bird.velocity;
+            bird.velocity += bird.gravity; bird.y += bird.velocity;
             if (bird.rotation < 0.4) bird.rotation += 0.02;
 
             if (bird.y + bird.radius >= flappyCanvas.height - 15 || bird.y - bird.radius <= 0) { gameOverFlappy(); return; }
@@ -2450,21 +2301,13 @@
                 if (pipes[i].x + pipeWidth < 0) pipes.splice(i, 1);
             }
 
-            flappyCtx.save();
-            flappyCtx.translate(bird.x, bird.y);
-            flappyCtx.rotate(bird.rotation);
-            flappyCtx.beginPath();
-            flappyCtx.arc(0, 0, bird.radius, 0, Math.PI * 2);
-            flappyCtx.fillStyle = "#d4af37"; flappyCtx.fill();
-            flappyCtx.lineWidth = 2.5; flappyCtx.strokeStyle = "#0df25d"; flappyCtx.stroke();
-            flappyCtx.closePath();
-            flappyCtx.font = "18px sans-serif"; flappyCtx.textAlign = "center"; flappyCtx.textBaseline = "middle";
-            flappyCtx.fillText("🌱", 0, 1);
-            flappyCtx.restore();
+            flappyCtx.save(); flappyCtx.translate(bird.x, bird.y); flappyCtx.rotate(bird.rotation);
+            flappyCtx.beginPath(); flappyCtx.arc(0, 0, bird.radius, 0, Math.PI * 2);
+            flappyCtx.fillStyle = "#d4af37"; flappyCtx.fill(); flappyCtx.lineWidth = 2.5; flappyCtx.strokeStyle = "#0df25d"; flappyCtx.stroke();
+            flappyCtx.closePath(); flappyCtx.font = "18px sans-serif"; flappyCtx.textAlign = "center"; flappyCtx.textBaseline = "middle";
+            flappyCtx.fillText("🌱", 0, 1); flappyCtx.restore();
 
-            flappyCtx.fillStyle = "#ffffff";
-            flappyCtx.font = "900 32px sans-serif";
-            flappyCtx.textAlign = "center";
+            flappyCtx.fillStyle = "#ffffff"; flappyCtx.font = "900 32px sans-serif"; flappyCtx.textAlign = "center";
             flappyCtx.fillText(currentScore, flappyCanvas.width / 2, 50);
 
             frameCount++;
@@ -2479,24 +2322,19 @@
         }
 
         async function gameOverFlappy() {
-            gameRunning = false;
-            flappyCanvas.onclick = null;
+            gameRunning = false; flappyCanvas.onclick = null;
             document.getElementById('flappy-final-score').innerText = currentScore;
             document.getElementById('flappy-earned-pts').innerText = currentScore;
             document.getElementById('btn-revive-ad').style.display = canRevive ? 'block' : 'none';
             document.getElementById('flappy-gameover-screen').style.display = 'flex';
             let durationSec = Math.floor((Date.now() - flappyStartTime) / 1000);
-            if (currentScore > 0) {
-                gamePoints += currentScore;
-                await sendGameScoreToServer(currentScore, durationSec, 'flappy');
-            }
+            if (currentScore > 0) { gamePoints += currentScore; await sendGameScoreToServer(currentScore, durationSec, 'flappy'); }
         }
 
         function reviveWithAd() {
             if (!AdVideoController) { alert("Рекламний SDK не завантажено."); return; }
             AdVideoController.show().then(() => {
-                canRevive = false;
-                document.getElementById('flappy-gameover-screen').style.display = 'none';
+                canRevive = false; document.getElementById('flappy-gameover-screen').style.display = 'none';
                 bird.y = flappyCanvas.height / 2; bird.velocity = 0; pipes = []; gameRunning = true;
                 flappyCanvas.onclick = () => { if (gameRunning) { bird.velocity = bird.lift; bird.rotation = -0.25; } };
                 loopFlappy();
@@ -2521,13 +2359,11 @@
             document.getElementById('snake-game-modal').style.display = 'flex';
             document.getElementById('snake-start-screen').style.display = 'flex';
             document.getElementById('snake-gameover-screen').style.display = 'none';
-            wgSnakeCanvas = document.getElementById('snake-canvas');
-            wgSnakeCtx = wgSnakeCanvas.getContext('2d');
+            wgSnakeCanvas = document.getElementById('snake-canvas'); wgSnakeCtx = wgSnakeCanvas.getContext('2d');
         }
 
         function closeSnakeGame() {
-            wgSnakeRunning = false;
-            clearInterval(wgSnakeLoopInterval);
+            wgSnakeRunning = false; clearInterval(wgSnakeLoopInterval);
             document.getElementById('snake-game-modal').style.display = 'none';
             document.getElementById('snake-attempts-left').innerText = snakeAttemptsLeft;
         }
@@ -2543,12 +2379,10 @@
         async function startSnakeGame() {
             let success = await startServerGame('snake');
             if (!success) return;
-            wgSnakeStartTime = Date.now();
-            document.getElementById('snake-start-screen').style.display = 'none';
+            wgSnakeStartTime = Date.now(); document.getElementById('snake-start-screen').style.display = 'none';
             wgSnakeBody = [{ x: 160, y: 160 }, { x: 140, y: 160 }, { x: 120, y: 160 }];
             wgSnakeScore = 0; wgSnakeDx = 20; wgSnakeDy = 0; wgSnakeNextDx = 20; wgSnakeNextDy = 0;
-            createWgFood();
-            wgSnakeRunning = true;
+            createWgFood(); wgSnakeRunning = true;
             if (wgSnakeLoopInterval) clearInterval(wgSnakeLoopInterval);
             wgSnakeLoopInterval = setInterval(mainWgSnakeLoop, 180);
         }
@@ -2557,11 +2391,9 @@
             if (!wgSnakeRunning) return;
             wgSnakeDx = wgSnakeNextDx; wgSnakeDy = wgSnakeNextDy;
             let head = { x: wgSnakeBody[0].x + wgSnakeDx, y: wgSnakeBody[0].y + wgSnakeDy };
-
             if (head.x < 0 || head.x >= wgSnakeCanvas.width || head.y < 0 || head.y >= wgSnakeCanvas.height || wgSnakeBody.slice(1).some(p => p.x === head.x && p.y === head.y)) {
                 gameOverWgSnake(); return;
             }
-
             wgSnakeBody.unshift(head);
             if (head.x === wgSnakeFood.x && head.y === wgSnakeFood.y) { wgSnakeScore += 1; createWgFood(); }
             else { wgSnakeBody.pop(); }
@@ -2583,14 +2415,12 @@
         }
 
         async function gameOverWgSnake() {
-            wgSnakeRunning = false;
-            clearInterval(wgSnakeLoopInterval);
+            wgSnakeRunning = false; clearInterval(wgSnakeLoopInterval);
             document.getElementById('snake-final-score').innerText = wgSnakeScore;
             document.getElementById('snake-gameover-screen').style.display = 'flex';
             let durationSec = Math.floor((Date.now() - wgSnakeStartTime) / 1000);
             if (wgSnakeScore > 0) {
-                gamePoints += wgSnakeScore;
-                document.getElementById('user-game-points').innerText = gamePoints;
+                gamePoints += wgSnakeScore; document.getElementById('user-game-points').innerText = gamePoints;
                 await sendGameScoreToServer(wgSnakeScore, durationSec, 'snake');
             }
         }
@@ -2614,13 +2444,11 @@
             document.getElementById('tower-start-screen').style.display = 'flex';
             document.getElementById('tower-gameover-screen').style.display = 'none';
             towerCanvas = document.getElementById('tower-canvas');
-            towerCanvas.width = 360; towerCanvas.height = 520;
-            towerCtx = towerCanvas.getContext('2d');
+            towerCanvas.width = 360; towerCanvas.height = 520; towerCtx = towerCanvas.getContext('2d');
         }
 
         function closeTowerGame() {
-            towerRunning = false;
-            cancelAnimationFrame(towerLoopId);
+            towerRunning = false; cancelAnimationFrame(towerLoopId);
             document.getElementById('tower-game-modal').style.display = 'none';
             document.getElementById('tower-attempts-left').innerText = towerAttemptsLeft;
         }
@@ -2631,16 +2459,11 @@
         async function startTowerGame() {
             let success = await startServerGame('tower_stack');
             if (!success) return;
-            towerStartTime = Date.now();
-            document.getElementById('tower-start-screen').style.display = 'none';
-
+            towerStartTime = Date.now(); document.getElementById('tower-start-screen').style.display = 'none';
             blockWidth = 140; towerSpeed = 2.5; cameraY = 0; towerScore = 0; fallingPieces = []; towerStack = [];
             let baseWidth = 160;
             towerStack.push({ x: (towerCanvas.width - baseWidth) / 2, y: towerCanvas.height - 90, w: baseWidth, h: blockHeight, color: '#d4af37' });
-
-            spawnNewTowerBlock();
-            towerRunning = true;
-
+            spawnNewTowerBlock(); towerRunning = true;
             towerCanvas.onclick = (e) => { e.preventDefault(); if (towerRunning) placeTowerBlock(); };
             if (towerLoopId) cancelAnimationFrame(towerLoopId);
             loopTower();
@@ -2666,8 +2489,7 @@
                 currentBlock.w = overlap;
                 if (diff < 0) currentBlock.x = lastBlock.x;
             }
-            towerStack.push(currentBlock);
-            towerScore++;
+            towerStack.push(currentBlock); towerScore++;
             if (towerStack.length > 6) cameraY += blockHeight;
             spawnNewTowerBlock();
         }
@@ -2678,13 +2500,11 @@
                 currentBlock.x += currentBlock.speed;
                 if (currentBlock.x <= 0 || currentBlock.x + currentBlock.w >= towerCanvas.width) currentBlock.speed *= -1;
             }
-
             towerCtx.clearRect(0, 0, towerCanvas.width, towerCanvas.height);
             towerCtx.save(); towerCtx.translate(0, cameraY);
             towerStack.forEach(b => { towerCtx.fillStyle = b.color; towerCtx.fillRect(b.x, b.y, b.w, b.h); });
             if (currentBlock) { towerCtx.fillStyle = currentBlock.color; towerCtx.fillRect(currentBlock.x, currentBlock.y, currentBlock.w, currentBlock.h); }
             towerCtx.restore();
-
             towerCtx.fillStyle = "#ffffff"; towerCtx.font = "900 28px sans-serif"; towerCtx.textAlign = "center";
             towerCtx.fillText(towerScore, towerCanvas.width / 2, 45);
             towerLoopId = requestAnimationFrame(loopTower);
@@ -2696,8 +2516,7 @@
             document.getElementById('tower-gameover-screen').style.display = 'flex';
             let durationSec = Math.floor((Date.now() - towerStartTime) / 1000);
             if (towerScore > 0) {
-                gamePoints += towerScore * 2;
-                document.getElementById('user-game-points').innerText = gamePoints;
+                gamePoints += towerScore * 2; document.getElementById('user-game-points').innerText = gamePoints;
                 await sendGameScoreToServer(towerScore * 2, durationSec, 'tower_stack');
             }
         }
@@ -2725,8 +2544,7 @@
         }
 
         function closeJumpGame() {
-            jumpRunning = false;
-            cancelAnimationFrame(jumpLoopId);
+            jumpRunning = false; cancelAnimationFrame(jumpLoopId);
             document.getElementById('jump-game-modal').style.display = 'none';
             document.getElementById('jump-attempts-left').innerText = jumpAttemptsLeft;
             document.getElementById('user-game-points').innerText = gamePoints;
@@ -2742,19 +2560,15 @@
         async function startJumpGame() {
             let success = await startServerGame('jump_game');
             if (!success) return;
-            jumpStartTime = Date.now();
-            document.getElementById('jump-start-screen').style.display = 'none';
-
+            jumpStartTime = Date.now(); document.getElementById('jump-start-screen').style.display = 'none';
             jumpScore = 0; jumpCameraY = 0; jumpPlatforms = [];
             jumpPlayer.x = jumpCanvas.width / 2 - jumpPlayer.width / 2; jumpPlayer.y = jumpCanvas.height - 120; jumpPlayer.vx = 0; jumpPlayer.vy = -10;
             jumpPlatforms.push({ x: jumpPlayer.x - 20, y: jumpPlayer.y + 40, w: 90, h: 14 });
-
             let currentY = jumpPlayer.y + 10;
             while (currentY > -1000) {
                 currentY -= Math.floor(Math.random() * 45) + 35;
                 jumpPlatforms.push({ x: Math.floor(Math.random() * (jumpCanvas.width - 70)), y: currentY, w: 70, h: 14 });
             }
-
             jumpRunning = true;
             if (jumpLoopId) cancelAnimationFrame(jumpLoopId);
             loopJump();
@@ -2767,9 +2581,7 @@
             if (jumpPlayer.x + jumpPlayer.width < 0) jumpPlayer.x = jumpCanvas.width;
             else if (jumpPlayer.x > jumpCanvas.width) jumpPlayer.x = -jumpPlayer.width;
 
-            jumpPlayer.vy += 0.35;
-            jumpPlayer.y += jumpPlayer.vy;
-
+            jumpPlayer.vy += 0.35; jumpPlayer.y += jumpPlayer.vy;
             let targetCameraY = jumpPlayer.y - jumpCanvas.height / 2.5;
             if (targetCameraY < jumpCameraY) jumpCameraY = targetCameraY;
 
@@ -2790,7 +2602,6 @@
                 jumpPlatforms.push({ x: Math.floor(Math.random() * (jumpCanvas.width - 70)), y: highestPlatY - (Math.floor(Math.random() * 45) + 35), w: 70, h: 14 });
             }
             jumpPlatforms = jumpPlatforms.filter(p => p.y < jumpCameraY + jumpCanvas.height + 60);
-
             if (jumpPlayer.y > jumpCameraY + jumpCanvas.height + 30) { gameOverJump(); return; }
 
             jumpCtx.clearRect(0, 0, jumpCanvas.width, jumpCanvas.height);
@@ -2805,20 +2616,17 @@
 
             jumpCtx.fillStyle = "#ffffff"; jumpCtx.font = "900 24px sans-serif"; jumpCtx.textAlign = "center";
             jumpCtx.fillText(Math.floor(jumpScore / 50), jumpCanvas.width / 2, 40);
-
             jumpLoopId = requestAnimationFrame(loopJump);
         }
 
         async function gameOverJump() {
-            jumpRunning = false;
-            cancelAnimationFrame(jumpLoopId);
+            jumpRunning = false; cancelAnimationFrame(jumpLoopId);
             let earnedWgc = Math.floor(jumpScore / 50);
             document.getElementById('jump-final-score').innerText = earnedWgc;
             document.getElementById('jump-gameover-screen').style.display = 'flex';
             let durationSec = Math.floor((Date.now() - jumpStartTime) / 1000);
             if (earnedWgc > 0) {
-                gamePoints += earnedWgc;
-                document.getElementById('user-game-points').innerText = gamePoints;
+                gamePoints += earnedWgc; document.getElementById('user-game-points').innerText = gamePoints;
                 await sendGameScoreToServer(earnedWgc, durationSec, 'jump_game');
             }
         }
@@ -2831,6 +2639,10 @@
 
         async function startApp() {
             try {
+                if (window.WG_FLAGS?.enableGigaPubService3) {
+                    const wrap = document.getElementById('service3-wrapper');
+                    if (wrap) wrap.style.display = 'block';
+                }
                 initLanguage();     
                 await fetchUserData(); 
             } catch (err) { console.error(err); }
